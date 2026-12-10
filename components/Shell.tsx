@@ -63,8 +63,8 @@ export function Shell({ user, children }: { user: PublicUser; children: React.Re
       <a className="skip" href="#main">
         {t("nav.skip")}
       </a>
-      <header className="site-header no-print">
-        <div className="header-row">
+      <div className="app-shell">
+        <aside className="side no-print">
           <Link href="/" aria-label="SWM Fill log">
             <Brand />
           </Link>
@@ -75,7 +75,7 @@ export function Shell({ user, children }: { user: PublicUser; children: React.Re
               </Link>
             ))}
           </nav>
-          <div className="header-tools">
+          <div className="side-foot">
             <LocaleTools />
             <div className="who">
               <strong>{user.name}</strong>
@@ -85,12 +85,12 @@ export function Shell({ user, children }: { user: PublicUser; children: React.Re
               {t("action.signOut")}
             </button>
           </div>
-        </div>
-      </header>
-      <main id="main" className="main">
-        <WarningBanner />
-        {children}
-      </main>
+        </aside>
+        <main id="main" className="main">
+          <WarningBanner />
+          {children}
+        </main>
+      </div>
     </SessionContext.Provider>
   );
 }
