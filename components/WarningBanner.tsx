@@ -25,6 +25,11 @@ export function WarningBanner() {
     return () => window.removeEventListener("swm-warnings", refresh);
   }, []);
 
+  useEffect(() => {
+    document.documentElement.classList.toggle("has-warnings", warnings.length > 0);
+    return () => document.documentElement.classList.remove("has-warnings");
+  }, [warnings.length]);
+
   async function dismiss(key: string) {
     setPending(key);
     try {
@@ -38,7 +43,7 @@ export function WarningBanner() {
   if (warnings.length === 0) return null;
 
   return (
-    <div className="stack" style={{ marginBottom: 18 }}>
+    <div className="warning-dock no-print">
       {warnings.map((warning) => (
         <div key={warning.key} className="warning" role="status">
           <p>

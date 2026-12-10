@@ -95,21 +95,19 @@ export function ReportsDesk() {
 
   return (
     <div className="stack">
-      <div className="spread">
-        <div>
-          <h1 style={{ fontSize: 32, letterSpacing: "-0.02em", fontWeight: 500 }}>{t("finance.title")}</h1>
-          <p className="muted">{t("finance.intro")}</p>
-        </div>
-        <label className="field-block" style={{ width: 180 }}>
+      <div>
+        <h1 style={{ fontSize: 32, letterSpacing: "-0.02em", fontWeight: 500 }}>{t("finance.title")}</h1>
+        <p className="muted">{t("finance.intro")}</p>
+        <label className="field-block" style={{ width: 180, marginTop: 16 }}>
           <span className="field-label">{t("finance.month")}</span>
           <input className="field" type="month" value={month} onChange={(event) => event.target.value && setMonth(event.target.value)} />
         </label>
       </div>
       <ErrorLine code={error} />
       {report ? (
-        <div className="report-grid">
-          <section>
-            <h2 style={{ fontSize: 18, fontWeight: 500 }}>{t("finance.income")}</h2>
+        <div className="books">
+          <section className="panel book">
+            <h2>{t("finance.income")}</h2>
             <table className="statement">
               <tbody>
                 <tr>
@@ -131,54 +129,71 @@ export function ReportsDesk() {
               </tbody>
             </table>
           </section>
-          <section>
-            <h2 style={{ fontSize: 18, fontWeight: 500 }}>{t("finance.balance")}</h2>
-            <table className="statement">
-              <tbody>
-                <tr>
-                  <td>{t("finance.cash")}</td>
-                  <td className="mono">{money(report.balance.cash)}</td>
-                </tr>
-                <tr>
-                  <td>{t("finance.receivable")}</td>
-                  <td className="mono">{money(report.balance.receivable)}</td>
-                </tr>
-                <tr>
-                  <td>{t("finance.inventory")}</td>
-                  <td className="mono">{money(report.balance.inventory)}</td>
-                </tr>
-                <tr className="total">
-                  <td>{t("finance.assets")}</td>
-                  <td className="mono">{money(report.balance.assets)}</td>
-                </tr>
-                <tr>
-                  <td>{t("finance.payable")}</td>
-                  <td className="mono">{money(report.balance.payable)}</td>
-                </tr>
-                <tr className="total">
-                  <td>{t("finance.liabilities")}</td>
-                  <td className="mono">{money(report.balance.liabilities)}</td>
-                </tr>
-                <tr>
-                  <td>{t("finance.capital")}</td>
-                  <td className="mono">{money(report.balance.capital)}</td>
-                </tr>
-                <tr>
-                  <td>{t("finance.earnings")}</td>
-                  <td className="mono">{money(report.balance.earnings)}</td>
-                </tr>
-                <tr className="total">
-                  <td>{t("finance.equity")}</td>
-                  <td className="mono">{money(report.balance.equity)}</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="field-hint">{report.balance.balanced ? t("finance.balanced") : t("finance.unbalanced")}</p>
+          <section className="panel book">
+            <h2>{t("finance.balance")}</h2>
+            <div className="balance-split">
+              <div>
+                <h3>{t("finance.assets")}</h3>
+                <table className="statement">
+                  <tbody>
+                    <tr>
+                      <td>{t("finance.cash")}</td>
+                      <td className="mono">{money(report.balance.cash)}</td>
+                    </tr>
+                    <tr>
+                      <td>{t("finance.receivable")}</td>
+                      <td className="mono">{money(report.balance.receivable)}</td>
+                    </tr>
+                    <tr>
+                      <td>{t("finance.inventory")}</td>
+                      <td className="mono">{money(report.balance.inventory)}</td>
+                    </tr>
+                    <tr className="total">
+                      <td>{t("finance.total")}</td>
+                      <td className="mono">{money(report.balance.assets)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <h3>{t("finance.liabilities")}</h3>
+                <table className="statement">
+                  <tbody>
+                    <tr>
+                      <td>{t("finance.payable")}</td>
+                      <td className="mono">{money(report.balance.payable)}</td>
+                    </tr>
+                    <tr className="total">
+                      <td>{t("finance.total")}</td>
+                      <td className="mono">{money(report.balance.liabilities)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <h3>{t("finance.equity")}</h3>
+                <table className="statement">
+                  <tbody>
+                    <tr>
+                      <td>{t("finance.capital")}</td>
+                      <td className="mono">{money(report.balance.capital)}</td>
+                    </tr>
+                    <tr>
+                      <td>{t("finance.earnings")}</td>
+                      <td className="mono">{money(report.balance.earnings)}</td>
+                    </tr>
+                    <tr className="total">
+                      <td>{t("finance.total")}</td>
+                      <td className="mono">{money(report.balance.equity)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <p className="field-hint" style={{ marginTop: 12 }}>{report.balance.balanced ? t("finance.balanced") : t("finance.unbalanced")}</p>
           </section>
         </div>
       ) : null}
-      <form className="stack" onSubmit={(event) => void save(event)}>
-        <h2 style={{ fontSize: 18, fontWeight: 500 }}>{t("finance.add")}</h2>
+      <form className="panel stack" onSubmit={(event) => void save(event)}>
+        <h2 style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>{t("finance.add")}</h2>
         <div className="form-grid">
           <Field label={t("finance.memo")}>
             <input className="field" value={memo} required onChange={(event) => setMemo(event.target.value)} />
