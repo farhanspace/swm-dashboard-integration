@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
+import { removeUpload, writableUploadDir } from "@/lib/uploads";
 
 const schema = z.object({
   png: z.string().min(32).max(2_000_000),
@@ -33,13 +34,11 @@ export async function POST(request: Request) {
     const contract = await prisma.supplyContract.findUnique({ where: { hospitalId: user.id } });
     if (!contract) throw new ApiError(404, "NO_CONTRACT");
     const bytes = readPng(body.png);
-    const dir = path.join(process.cwd(), "storage", "uploads");
+    const dir = writableUploadDir();
     await fs.mkdir(dir, { recursive: true });
     const stored = `sign-${Date.now()}-${randomBytes(4).toString("hex")}.png`;
     await fs.writeFile(path.join(dir, stored), bytes);
-    if (contract.signatureFile) {
-      await fs.unlink(path.join(dir, contract.signatureFile)).catch(() => undefined);
-    }
+    if (contract.signatureFile) removeUpload(contract.signatureFile);
     const row = await prisma.supplyContract.update({
       where: { id: contract.id },
       data: { signatureFile: stored, signedAt: new Date(), signedById: user.id },
@@ -59,9 +58,7 @@ export async function DELETE() {
     const user = await requireUser(["hospital_management"]);
     const contract = await prisma.supplyContract.findUnique({ where: { hospitalId: user.id } });
     if (!contract) throw new ApiError(404, "NO_CONTRACT");
-    if (contract.signatureFile) {
-      await fs.unlink(path.join(process.cwd(), "storage", "uploads", contract.signatureFile)).catch(() => undefined);
-    }
+    if (contract.signatureFile) removeUpload(contract.signatureFile);
     await prisma.supplyContract.update({
       where: { id: contract.id },
       data: { signatureFile: null, signedAt: null, signedById: null },

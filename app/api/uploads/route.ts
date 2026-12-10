@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
+import { writableUploadDir } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
@@ -22,13 +23,13 @@ export async function POST(request: Request) {
     const user = await requireUser(["operator"]);
     const form = await request.formData();
     const file = form.get("file");
-    if (!(file instanceof File)) throw new ApiError(400, "VALIDATION");
+    if (!file || typeof file === "string" || typeof file.arrayBuffer !== "function") throw new ApiError(400, "VALIDATION");
     if (file.size <= 0 || file.size > MAX) throw new ApiError(400, "FILE_SIZE");
     const bytes = Buffer.from(await file.arrayBuffer());
     const ext = sniff(bytes);
     if (!ext) throw new ApiError(400, "FILE_TYPE");
     const stored = `${Date.now()}-${randomBytes(6).toString("hex")}${ext}`;
-    const dir = path.join(process.cwd(), "storage", "uploads");
+    const dir = writableUploadDir();
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(path.join(dir, stored), bytes);
     return NextResponse.json({

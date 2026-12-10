@@ -1,20 +1,14 @@
-import fs from "fs";
-import path from "path";
 import type { User } from "@prisma/client";
 import { ApiError } from "./errors";
 import { prisma } from "./prisma";
 import { todayJakarta, isWorkDate } from "./dates";
+import { findUpload } from "./uploads";
 import type { CheckKey, DayPayload, GasType, MachinePhase, MachineStatus, Role } from "./types";
 import { CHECK_KEYS } from "./types";
 
-const uploadDir = path.join(process.cwd(), "storage", "uploads");
-
 export function assertPhoto(url: string) {
   const match = /^\/api\/files\/([a-zA-Z0-9._-]+)$/.exec(url);
-  if (!match) throw new ApiError(400, "VALIDATION");
-  const full = path.join(uploadDir, match[1]);
-  if (!full.startsWith(uploadDir)) throw new ApiError(400, "VALIDATION");
-  if (!fs.existsSync(full)) throw new ApiError(400, "PHOTO_REQUIRED");
+  if (!match || !findUpload(match[1])) throw new ApiError(400, "PHOTO_REQUIRED");
   return { url, fileName: match[1] };
 }
 

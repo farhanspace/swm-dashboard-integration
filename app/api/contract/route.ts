@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import fs from "fs/promises";
-import path from "path";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
+import { removeUpload } from "@/lib/uploads";
 
 function toDto(row: {
   hospitalId: string;
@@ -70,9 +69,7 @@ export async function PUT(request: Request) {
     if (!hospital || hospital.role !== "hospital_management") throw new ApiError(404, "NOT_FOUND");
     const existing = await prisma.supplyContract.findUnique({ where: { hospitalId: hospital.id } });
     const textChanged = !existing || existing.title !== body.title || existing.body !== body.body;
-    if (textChanged && existing?.signatureFile) {
-      await fs.unlink(path.join(process.cwd(), "storage", "uploads", existing.signatureFile)).catch(() => undefined);
-    }
+    if (textChanged && existing?.signatureFile) removeUpload(existing.signatureFile);
     const row = await prisma.supplyContract.upsert({
       where: { hospitalId: hospital.id },
       create: { hospitalId: hospital.id, title: body.title, body: body.body },

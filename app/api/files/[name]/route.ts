@@ -3,6 +3,7 @@ import path from "path";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
+import { findUpload } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
@@ -24,7 +25,8 @@ export async function GET(_request: Request, context: { params: Promise<{ name: 
     const ext = path.extname(name).toLowerCase();
     const type = TYPES[ext];
     if (!type) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-    const full = path.join(process.cwd(), "storage", "uploads", name);
+    const full = findUpload(name);
+    if (!full) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
     const bytes = await fs.readFile(full);
     return new NextResponse(new Uint8Array(bytes), {
       headers: {

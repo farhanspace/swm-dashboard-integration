@@ -7,6 +7,48 @@ import { useI18n } from "./Providers";
 
 export type PhotoValue = { url: string; name: string } | null;
 
+async function shrinkPhoto(file: File) {
+  const decoded = await decodePhoto(file);
+  if (!decoded) return file;
+  const sourceWidth = decoded instanceof HTMLImageElement ? decoded.naturalWidth : decoded.width;
+  const sourceHeight = decoded instanceof HTMLImageElement ? decoded.naturalHeight : decoded.height;
+  if (!sourceWidth || !sourceHeight) return file;
+  const scale = Math.min(1, 1600 / Math.max(sourceWidth, sourceHeight));
+  const width = Math.max(1, Math.round(sourceWidth * scale));
+  const height = Math.max(1, Math.round(sourceHeight * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return file;
+  ctx.drawImage(decoded, 0, 0, width, height);
+  if ("close" in decoded) decoded.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+  if (!blob) return file;
+  const base = file.name.replace(/\.[^.]+$/, "") || "photo";
+  return new File([blob], `${base}.jpg`, { type: "image/jpeg" });
+}
+
+async function decodePhoto(file: File): Promise<ImageBitmap | HTMLImageElement | null> {
+  try {
+    return await createImageBitmap(file);
+  } catch {
+    return await new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(null);
+      };
+      img.src = url;
+    });
+  }
+}
+
 export function PhotoField({
   label,
   value,
@@ -25,10 +67,11 @@ export function PhotoField({
     setUploading(true);
     setError(null);
     try {
+      const prepared = await shrinkPhoto(file);
       const body = new FormData();
-      body.set("file", file);
+      body.set("file", prepared);
       const result = await api<{ url: string; originalName: string }>("/api/uploads", { method: "POST", body });
-      onChange({ url: result.url, name: result.originalName || file.name });
+      onChange({ url: result.url, name: result.originalName || prepared.name });
     } catch (err) {
       onChange(null);
       setError(err instanceof ClientError ? err.code : "SERVER");
