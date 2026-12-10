@@ -28,6 +28,8 @@ model User {
   batches       FillingBatch[] @relation("BatchOperator")
   summaries     ShiftSummary[] @relation("SummaryOperator")
   verifications VerificationEvent[]
+  fillReports    FillReport[]
+  machineReports MachineReport[]
 }
 
 model Attendance {
@@ -107,6 +109,54 @@ model ShiftSummary {
 
   @@unique([workDate, shift])
   @@index([workDate])
+}
+
+model FillReport {
+  id             String   @id @default(cuid())
+  workDate       String
+  startTime      String
+  endTime        String
+  cylinderCount  Int
+  shift          Int
+  notes          String
+  operatorId     String
+  operator       User     @relation(fields: [operatorId], references: [id])
+  createdAt      DateTime @default(now())
+
+  @@index([workDate])
+}
+
+model MachineReport {
+  id                  String   @id @default(cuid())
+  workDate            String
+  compressorHours     Float
+  fillerHours         Float
+  compressorPhotoUrl  String
+  compressorPhotoName String
+  generatorPhotoUrl   String
+  generatorPhotoName  String
+  fillerPhotoUrl      String
+  fillerPhotoName     String
+  meterPhotoUrl       String
+  meterPhotoName      String
+  notes               String
+  operatorId          String
+  operator            User     @relation(fields: [operatorId], references: [id])
+  createdAt           DateTime @default(now())
+
+  @@index([workDate])
+}
+
+model OxygenTarget {
+  month      String @id
+  cylinders  Int
+}
+
+model WarningDismissal {
+  id            String   @id @default(cuid())
+  key           String   @unique
+  dismissedById String
+  dismissedAt   DateTime @default(now())
 }
 
 model LedgerLine {

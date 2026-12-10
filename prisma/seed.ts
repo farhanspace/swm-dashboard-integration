@@ -68,6 +68,10 @@ function writeSheets() {
 
 async function main() {
   writeSheets();
+  await prisma.warningDismissal.deleteMany();
+  await prisma.oxygenTarget.deleteMany();
+  await prisma.machineReport.deleteMany();
+  await prisma.fillReport.deleteMany();
   await prisma.verificationEvent.deleteMany();
   await prisma.ledgerLine.deleteMany();
   await prisma.shiftSummary.deleteMany();
@@ -334,6 +338,46 @@ async function main() {
       ],
     });
   }
+
+  await prisma.oxygenTarget.create({ data: { month: today.slice(0, 7), cylinders: 310 } });
+  const month = today.slice(0, 7);
+  const judgedThrough = daysAgo(2);
+  for (let day = 1; day <= Number(judgedThrough.slice(8)); day += 1) {
+    const workDate = `${month}-${String(day).padStart(2, "0")}`;
+    if (!workDate.startsWith(month) || workDate > judgedThrough) continue;
+    const short = workDate === older;
+    await prisma.fillReport.create({
+      data: {
+        workDate,
+        startTime: "07:10",
+        endTime: "11:40",
+        cylinderCount: short ? 6 : 10,
+        shift: 1,
+        notes: short
+          ? "Pengisian oksigen sif pagi. Jumlah di bawah target harian."
+          : "Pengisian oksigen memenuhi target harian.",
+        operatorId: rina.id,
+        createdAt: at(workDate, 11, 40),
+      },
+    });
+  }
+  await prisma.machineReport.create({
+    data: {
+      workDate: today,
+      compressorHours: 860,
+      fillerHours: 910,
+      compressorPhotoUrl: "/api/files/seed-prestart.svg",
+      compressorPhotoName: "seed-prestart.svg",
+      generatorPhotoUrl: "/api/files/seed-o2.svg",
+      generatorPhotoName: "seed-o2.svg",
+      fillerPhotoUrl: "/api/files/seed-air.svg",
+      fillerPhotoName: "seed-air.svg",
+      meterPhotoUrl: "/api/files/seed-shutdown.svg",
+      meterPhotoName: "seed-shutdown.svg",
+      notes: "Kompresor dan filling machine mendekati servis 1000 jam.",
+      operatorId: rina.id,
+    },
+  });
 
   console.log(`Seeded ${older}, ${yesterday}, and today ${today}.`);
 }

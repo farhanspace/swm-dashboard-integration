@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext } from "react";
 import { api } from "@/lib/client";
 import type { PublicUser, Role } from "@/lib/types";
+import { WarningBanner } from "./WarningBanner";
 import { Brand, LocaleTools } from "./ui";
 import { useI18n } from "./Providers";
 import type { MessageKey } from "@/lib/i18n";
@@ -18,12 +19,17 @@ export function useSession() {
 }
 
 const LINKS: Record<Role, { href: string; key: MessageKey }[]> = {
-  operator: [{ href: "/operator", key: "nav.workspace" }],
+  operator: [
+    { href: "/operator", key: "nav.workspace" },
+    { href: "/operator/fills", key: "nav.fills" },
+    { href: "/operator/machines", key: "nav.machines" },
+  ],
   hospital_management: [{ href: "/hospital", key: "nav.verify" }],
   company: [
     { href: "/company", key: "nav.overview" },
     { href: "/company/reports", key: "nav.reports" },
     { href: "/company/validation", key: "nav.validation" },
+    { href: "/company/operations", key: "nav.operations" },
     { href: "/company/users", key: "nav.accounts" },
   ],
   admin: [
@@ -78,6 +84,7 @@ export function Shell({ user, children }: { user: PublicUser; children: React.Re
         </div>
       </header>
       <main id="main" className="main">
+        <WarningBanner />
         {children}
       </main>
     </SessionContext.Provider>

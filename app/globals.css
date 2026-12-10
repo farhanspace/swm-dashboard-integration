@@ -277,7 +277,17 @@ legend { font-weight: 500; padding: 0; margin-bottom: 4px; }
 }
 .sequence .idx { font-family: var(--font-mono), ui-monospace, monospace; font-size: 12px; color: var(--muted); }
 .sequence .is-open .step-name { box-shadow: inset 2px 0 0 var(--accent); padding-left: 8px; }
-.report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+.warning {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--warn);
+  background: var(--raised);
+}
+.warning p { margin: 0; }
 .statement { width: 100%; border-collapse: collapse; }
 .statement td { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .statement td:last-child { text-align: right; font-variant-numeric: tabular-nums; }

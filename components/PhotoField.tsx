@@ -7,7 +7,15 @@ import { useI18n } from "./Providers";
 
 export type PhotoValue = { url: string; name: string } | null;
 
-export function PhotoField({ value, onChange }: { value: PhotoValue; onChange: (value: PhotoValue) => void }) {
+export function PhotoField({
+  label,
+  value,
+  onChange,
+}: {
+  label?: string;
+  value: PhotoValue;
+  onChange: (value: PhotoValue) => void;
+}) {
   const { t } = useI18n();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +39,7 @@ export function PhotoField({ value, onChange }: { value: PhotoValue; onChange: (
 
   return (
     <div className="field-block">
-      <span className="field-label">{t("action.upload")}</span>
+      <span className="field-label">{label ?? t("action.upload")}</span>
       {value ? (
         <img className="proof" src={value.url} alt={t("photo.alt")} />
       ) : null}
