@@ -69,6 +69,7 @@ function writeSheets() {
 async function main() {
   writeSheets();
   await prisma.verificationEvent.deleteMany();
+  await prisma.ledgerLine.deleteMany();
   await prisma.shiftSummary.deleteMany();
   await prisma.fillingBatch.deleteMany();
   await prisma.machineCheck.deleteMany();
@@ -80,6 +81,7 @@ async function main() {
     data: {
       name: "Rina Hartono",
       email: "rina@swm.local",
+      username: "rina",
       passwordHash,
       role: "operator",
       shiftAssignment: 1,
@@ -90,6 +92,7 @@ async function main() {
     data: {
       name: "Budi Santoso",
       email: "budi@swm.local",
+      username: "budi",
       passwordHash,
       role: "operator",
       shiftAssignment: 2,
@@ -100,15 +103,17 @@ async function main() {
     data: {
       name: "Sari Wijaya",
       email: "sari@rsud.local",
+      username: "sari",
       passwordHash,
       role: "hospital_management",
       hospitalName: "RSUD Harapan Sentosa",
     },
   });
-  await prisma.user.create({
+  const agus = await prisma.user.create({
     data: {
       name: "Agus Pratama",
       email: "agus@swm.local",
+      username: "agus",
       passwordHash,
       role: "company",
       station: "SWM Plant",
@@ -118,6 +123,7 @@ async function main() {
     data: {
       name: "Maya Lestari",
       email: "maya@swm.local",
+      username: "maya",
       passwordHash,
       role: "admin",
     },
@@ -126,6 +132,7 @@ async function main() {
     data: {
       name: "Joko Susanto",
       email: "joko@swm.local",
+      username: "joko",
       passwordHash,
       role: "operator",
       shiftAssignment: 1,
@@ -194,6 +201,7 @@ async function main() {
     photo: string;
     notes?: string;
     verified?: boolean;
+    operatorValidated?: boolean;
     vNote?: string;
     vHour?: number;
     vMinute?: number;
@@ -211,6 +219,8 @@ async function main() {
         photoUrl: `/api/files/${input.photo}`,
         photoName: input.photo,
         operatorId: input.operatorId,
+        operatorValidated: input.operatorValidated !== false,
+        operatorValidatedAt: input.operatorValidated === false ? null : at(input.date, input.hour, input.minute + 5),
         createdAt: at(input.date, input.hour, input.minute),
         verified: Boolean(input.verified),
         verifiedById: input.verified ? sari.id : null,
@@ -306,7 +316,24 @@ async function main() {
   await clock(rina.id, today, 1, [6, 55], null);
   await machine(today, "pre_start", 1, rina.id, "pass", 7, 1, null, "seed-prestart.svg");
   await batch({ date: today, shift: 1, n: 1, gas: "oxygen", serials: ["O2-4501", "O2-4502", "O2-4503"], bar: 150, operatorId: rina.id, hour: 7, minute: 36, photo: "seed-o2.svg", notes: "Tekanan stabil.", verified: true, vNote: "Diverifikasi pagi ini.", vHour: 8, vMinute: 5 });
-  await batch({ date: today, shift: 1, n: 2, gas: "nitrous", serials: ["N2O-141", "N2O-142", "N2O-143"], bar: 49, operatorId: rina.id, hour: 9, minute: 12, photo: "seed-n2o.svg", notes: "Menunggu cek RS." });
+  await batch({ date: today, shift: 1, n: 2, gas: "nitrous", serials: ["N2O-141", "N2O-142", "N2O-143"], bar: 49, operatorId: rina.id, hour: 9, minute: 12, photo: "seed-n2o.svg", notes: "Menunggu cek RS.", operatorValidated: false });
+
+  const books = [
+    ["Setoran modal awal", 250_000_000, "cash", "capital"],
+    ["Pendapatan pengisian bulan ini", 18_600_000, "receivable", "revenue"],
+    ["Pembelian gas", 7_400_000, "cogs", "cash"],
+    ["Beban operasi stasiun", 2_150_000, "expense", "cash"],
+    ["Pelunasan piutang RS", 12_000_000, "cash", "receivable"],
+  ] as const;
+  for (const [memo, amount, debit, credit] of books) {
+    const pairId = crypto.randomUUID();
+    await prisma.ledgerLine.createMany({
+      data: [
+        { pairId, workDate: today, account: debit, direction: "debit", amount, memo, createdById: agus.id },
+        { pairId, workDate: today, account: credit, direction: "credit", amount, memo, createdById: agus.id },
+      ],
+    });
+  }
 
   console.log(`Seeded ${older}, ${yesterday}, and today ${today}.`);
 }

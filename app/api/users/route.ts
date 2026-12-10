@@ -12,7 +12,13 @@ const schema = z
   .object({
     name: z.string().trim().min(2).max(80),
     email: z.string().trim().email().max(120),
-    password: z.string().min(8).max(72),
+    username: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9._-]{3,32}$/)
+      .optional(),
+    password: z.string().min(4).max(72),
     role: z.enum(["operator", "hospital_management", "company", "admin"]),
     shiftAssignment: z.number().int().min(1).max(2).nullable(),
     station: z.string().trim().max(80).nullable(),
@@ -30,7 +36,7 @@ const schema = z
 
 export async function GET() {
   try {
-    await requireUser(["admin"]);
+    await requireUser(["admin", "company"]);
     const users = await prisma.user.findMany({ orderBy: { name: "asc" } });
     return NextResponse.json({ users: users.map(toPublic) });
   } catch (error) {
@@ -40,13 +46,16 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    await requireUser(["admin"]);
+    await requireUser(["admin", "company"]);
     const body = schema.parse(await request.json());
     if (!ROLES.includes(body.role)) throw new ApiError(400, "VALIDATION");
+    const username = body.username ?? body.email.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 32);
+    if (!/^[a-z0-9._-]{3,32}$/.test(username)) throw new ApiError(400, "VALIDATION");
     const user = await prisma.user.create({
       data: {
         name: body.name,
         email: body.email.toLowerCase(),
+        username,
         passwordHash: await hashPassword(body.password),
         role: body.role,
         active: body.active ?? true,
@@ -58,7 +67,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ user: toPublic(user) });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return NextResponse.json({ error: "EMAIL_TAKEN" }, { status: 409 });
+      const target = String(error.meta?.target ?? "");
+      return NextResponse.json({ error: target.includes("username") ? "USERNAME_TAKEN" : "EMAIL_TAKEN" }, { status: 409 });
     }
     if (error instanceof z.ZodError) {
       const custom = error.issues.find((issue) => issue.message === "SHIFT_REQUIRED" || issue.message === "HOSPITAL_REQUIRED");

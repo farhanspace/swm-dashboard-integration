@@ -20,7 +20,12 @@ export function useSession() {
 const LINKS: Record<Role, { href: string; key: MessageKey }[]> = {
   operator: [{ href: "/operator", key: "nav.workspace" }],
   hospital_management: [{ href: "/hospital", key: "nav.verify" }],
-  company: [{ href: "/company", key: "nav.overview" }],
+  company: [
+    { href: "/company", key: "nav.overview" },
+    { href: "/company/reports", key: "nav.reports" },
+    { href: "/company/validation", key: "nav.validation" },
+    { href: "/company/users", key: "nav.accounts" },
+  ],
   admin: [
     { href: "/admin", key: "nav.accounts" },
     { href: "/company", key: "nav.overview" },

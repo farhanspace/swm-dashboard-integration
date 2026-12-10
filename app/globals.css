@@ -277,6 +277,11 @@ legend { font-weight: 500; padding: 0; margin-bottom: 4px; }
 }
 .sequence .idx { font-family: var(--font-mono), ui-monospace, monospace; font-size: 12px; color: var(--muted); }
 .sequence .is-open .step-name { box-shadow: inset 2px 0 0 var(--accent); padding-left: 8px; }
+.report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+.statement { width: 100%; border-collapse: collapse; }
+.statement td { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.statement td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.statement tr.total td { font-weight: 500; }
 
 .verify-grid { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .queue { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--raised); }
@@ -397,7 +402,7 @@ table.data th.num, table.data td.num { text-align: right; font-variant-numeric: 
   .login-panel { border-left: 0; border-top: 1px solid var(--line); padding: 28px 20px 48px; }
   .login-copy { padding: 28px 20px; }
   .login-title { font-size: 40px; margin-top: 12px; }
-  .role-list li, .desk-grid, .company-lead, .verify-grid, .form-grid, .facts { grid-template-columns: 1fr; }
+  .role-list li, .desk-grid, .company-lead, .verify-grid, .form-grid, .facts, .report-grid { grid-template-columns: 1fr; }
   .header-row, .main { padding-left: 16px; padding-right: 16px; }
   .desk-grid { gap: 16px; }
   .rail { flex-direction: row; overflow-x: auto; }

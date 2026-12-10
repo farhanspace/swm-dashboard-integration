@@ -9,6 +9,7 @@ import { ApiError } from "./errors";
 export function toPublic(user: {
   id: string;
   email: string;
+  username: string | null;
   name: string;
   role: string;
   active: boolean;
@@ -19,6 +20,7 @@ export function toPublic(user: {
   return {
     id: user.id,
     email: user.email,
+    username: user.username ?? user.email.split("@")[0],
     name: user.name,
     role: user.role as Role,
     active: user.active,

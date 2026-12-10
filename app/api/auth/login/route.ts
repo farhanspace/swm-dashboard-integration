@@ -17,8 +17,13 @@ const schema = z.object({
 export async function POST(request: Request) {
   try {
     const body = schema.parse(await request.json());
-    const demo = demoLoginEnabled() ? resolveDemoAccount(body.username || body.email) : null;
-    const email = (demo?.email ?? body.email).toLowerCase();
+    const raw = (body.username || body.email).trim().toLowerCase();
+    const demo = demoLoginEnabled() ? resolveDemoAccount(raw) : null;
+    let email = demo?.email ?? (raw.includes("@") ? raw : "");
+    if (!email && raw) {
+      const named = await prisma.user.findUnique({ where: { username: raw } });
+      email = named?.email ?? "";
+    }
     if (!email.includes("@")) throw new ApiError(401, "INVALID_LOGIN");
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) throw new ApiError(401, "INVALID_LOGIN");

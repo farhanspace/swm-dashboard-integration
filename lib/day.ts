@@ -94,6 +94,8 @@ export async function loadDay(user: User, requested?: string | null): Promise<Da
     operatorId: row.operatorId,
     operatorName: row.operator.name,
     createdAt: row.createdAt.toISOString(),
+    operatorValidated: row.operatorValidated,
+    operatorValidatedAt: row.operatorValidatedAt?.toISOString() ?? null,
     verified: row.verified,
     verifiedByName: nameOf(names, row.verifiedById),
     verifiedAt: row.verifiedAt?.toISOString() ?? null,

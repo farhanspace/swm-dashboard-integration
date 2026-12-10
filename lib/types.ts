@@ -25,6 +25,7 @@ export const MACHINE_STATUS: MachineStatus[] = ["pass", "attention", "fail"];
 export type PublicUser = {
   id: string;
   email: string;
+  username: string;
   name: string;
   role: Role;
   active: boolean;
@@ -75,6 +76,8 @@ export type BatchDto = {
   operatorId: string;
   operatorName: string;
   createdAt: string;
+  operatorValidated: boolean;
+  operatorValidatedAt: string | null;
   verified: boolean;
   verifiedByName: string | null;
   verifiedAt: string | null;

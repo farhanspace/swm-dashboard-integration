@@ -11,6 +11,7 @@ datasource db {
 model User {
   id              String   @id @default(cuid())
   email           String   @unique
+  username        String?  @unique
   name            String
   passwordHash    String
   role            String
@@ -73,9 +74,11 @@ model FillingBatch {
   notes            String?
   photoUrl         String?
   photoName        String?
-  operatorId       String
-  operator         User      @relation("BatchOperator", fields: [operatorId], references: [id])
-  verified         Boolean   @default(false)
+  operatorId            String
+  operator              User      @relation("BatchOperator", fields: [operatorId], references: [id])
+  operatorValidated     Boolean   @default(false)
+  operatorValidatedAt   DateTime?
+  verified              Boolean   @default(false)
   verifiedById     String?
   verifiedAt       DateTime?
   verificationNote String?
@@ -104,6 +107,21 @@ model ShiftSummary {
 
   @@unique([workDate, shift])
   @@index([workDate])
+}
+
+model LedgerLine {
+  id          String   @id @default(cuid())
+  pairId      String
+  workDate    String
+  account     String
+  direction   String
+  amount      Int
+  memo        String
+  createdById String
+  createdAt   DateTime @default(now())
+
+  @@index([workDate])
+  @@index([pairId])
 }
 
 model VerificationEvent {

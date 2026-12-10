@@ -11,7 +11,13 @@ const schema = z
   .object({
     name: z.string().trim().min(2).max(80),
     email: z.string().trim().email().max(120),
-    password: z.string().min(8).max(72).optional().or(z.literal("")),
+    username: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9._-]{3,32}$/)
+      .optional(),
+    password: z.string().min(4).max(72).optional().or(z.literal("")),
     role: z.enum(["operator", "hospital_management", "company", "admin"]),
     shiftAssignment: z.number().int().min(1).max(2).nullable(),
     station: z.string().trim().max(80).nullable(),
@@ -29,7 +35,7 @@ const schema = z
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const actor = await requireUser(["admin"]);
+    const actor = await requireUser(["admin", "company"]);
     const { id } = await context.params;
     const body = schema.parse(await request.json());
     const current = await prisma.user.findUnique({ where: { id } });
@@ -45,6 +51,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (others === 0) throw new ApiError(400, "LAST_ADMIN");
     }
 
+    const username = body.username ?? current.username;
     const roleChanged = body.role !== current.role;
     const activeChanged = body.active !== current.active;
     const passwordChanged = Boolean(body.password);
@@ -53,6 +60,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       data: {
         name: body.name,
         email: body.email.toLowerCase(),
+        username,
         role: body.role,
         active: body.active,
         shiftAssignment: body.role === "operator" ? body.shiftAssignment : null,
@@ -66,12 +74,39 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json({ user: toPublic(user) });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return NextResponse.json({ error: "EMAIL_TAKEN" }, { status: 409 });
+      const target = String(error.meta?.target ?? "");
+      return NextResponse.json({ error: target.includes("username") ? "USERNAME_TAKEN" : "EMAIL_TAKEN" }, { status: 409 });
     }
     if (error instanceof z.ZodError) {
       const custom = error.issues.find((issue) => issue.message === "SHIFT_REQUIRED" || issue.message === "HOSPITAL_REQUIRED");
       if (custom) return NextResponse.json({ error: custom.message }, { status: 400 });
     }
+    return jsonError(error);
+  }
+}
+
+export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    const actor = await requireUser(["admin", "company"]);
+    const { id } = await context.params;
+    if (actor.id === id) throw new ApiError(400, "SELF_DELETE");
+    const current = await prisma.user.findUnique({ where: { id } });
+    if (!current) throw new ApiError(404, "NOT_FOUND");
+    if (current.role === "admin" && current.active) {
+      const others = await prisma.user.count({ where: { role: "admin", active: true, NOT: { id } } });
+      if (others === 0) throw new ApiError(400, "LAST_ADMIN");
+    }
+    const [attendance, batches, summaries, checks, events] = await Promise.all([
+      prisma.attendance.count({ where: { userId: id } }),
+      prisma.fillingBatch.count({ where: { operatorId: id } }),
+      prisma.shiftSummary.count({ where: { operatorId: id } }),
+      prisma.machineCheck.count({ where: { operatorId: id } }),
+      prisma.verificationEvent.count({ where: { userId: id } }),
+    ]);
+    if (attendance + batches + summaries + checks + events > 0) throw new ApiError(409, "HAS_RECORDS");
+    await prisma.user.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
     return jsonError(error);
   }
 }

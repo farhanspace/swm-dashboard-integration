@@ -152,6 +152,12 @@ export function OperatorDesk() {
     });
   }
 
+  function validateBatch(batchId: string) {
+    return run(async () => {
+      await api("/api/operator-validation", { method: "POST", body: JSON.stringify({ batchId }) });
+    });
+  }
+
   function saveBatch() {
     const clean = serials.map((serial) => serial.trim());
     if (new Set(clean.map((serial) => serial.toLowerCase())).size !== 3 || clean.some((serial) => !serial)) {
@@ -427,6 +433,16 @@ export function OperatorDesk() {
                   </p>
                   {row.notes ? <p>{row.notes}</p> : null}
                   <Proof url={row.photoUrl} />
+                  <div className="row">
+                    <StatusMark tone={row.operatorValidated ? "ok" : "warn"}>
+                      {row.operatorValidated ? t("status.operatorOk") : t("status.operatorPending")}
+                    </StatusMark>
+                    {row.operatorId === user.id && data.date === data.today && !row.operatorValidated ? (
+                      <button type="button" className="btn" disabled={pending} onClick={() => void validateBatch(row.id)}>
+                        {t("operator.validate")}
+                      </button>
+                    ) : null}
+                  </div>
                 </article>
               ))}
             </div>
