@@ -68,6 +68,7 @@ function writeSheets() {
 
 async function main() {
   writeSheets();
+  await prisma.supplyContract.deleteMany();
   await prisma.warningDismissal.deleteMany();
   await prisma.oxygenTarget.deleteMany();
   await prisma.machineReport.deleteMany();
@@ -111,6 +112,20 @@ async function main() {
       passwordHash,
       role: "hospital_management",
       hospitalName: "RSUD Harapan Sentosa",
+    },
+  });
+  await prisma.supplyContract.create({
+    data: {
+      hospitalId: sari.id,
+      title: "Perjanjian pasokan gas medis",
+      body: `Pihak perusahaan: SWM
+Pihak rumah sakit: RSUD Harapan Sentosa
+
+SWM memasok tabung oksigen, dinitrogen oksida, dan udara medis sesuai catatan pengisian yang diverifikasi rumah sakit. Rumah sakit menerima tabung yang sudah diverifikasi dan menandatangani perjanjian ini sebagai persetujuan atas pasokan tersebut.
+
+Perjanjian ini mengikuti catatan pada log pengisian SWM. Jika perusahaan mengubah isi perjanjian, tanda tangan sebelumnya tidak berlaku dan rumah sakit menandatangani kembali.
+
+Tanda tangan manajemen rumah sakit dibuat pada halaman ini.`,
     },
   });
   const agus = await prisma.user.create({

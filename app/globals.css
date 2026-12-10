@@ -407,6 +407,27 @@ table.data th.num, table.data td.num { text-align: right; font-variant-numeric: 
 .print-only { display: none; }
 .screen-only { display: none; }
 
+.contract {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  padding: 28px 32px;
+  max-width: 720px;
+}
+.contract h2 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+.contract-body { white-space: pre-wrap; margin-top: 16px; }
+.sign-pad {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: 200px;
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  touch-action: none;
+  cursor: crosshair;
+  object-fit: contain;
+}
+
 @media (max-width: 860px) {
   .login-screen { grid-template-columns: 1fr; }
   .login-panel { border-left: 0; border-top: 1px solid var(--line); padding: 28px 20px 48px; }

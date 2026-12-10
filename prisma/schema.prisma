@@ -30,6 +30,7 @@ model User {
   verifications VerificationEvent[]
   fillReports    FillReport[]
   machineReports MachineReport[]
+  supplyContract SupplyContract?
 }
 
 model Attendance {
@@ -145,6 +146,18 @@ model MachineReport {
   createdAt           DateTime @default(now())
 
   @@index([workDate])
+}
+
+model SupplyContract {
+  id            String    @id @default(cuid())
+  hospitalId    String    @unique
+  hospital      User      @relation(fields: [hospitalId], references: [id])
+  title         String
+  body          String
+  signatureFile String?
+  signedAt      DateTime?
+  signedById    String?
+  updatedAt     DateTime  @updatedAt
 }
 
 model OxygenTarget {

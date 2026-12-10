@@ -96,7 +96,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
       const others = await prisma.user.count({ where: { role: "admin", active: true, NOT: { id } } });
       if (others === 0) throw new ApiError(400, "LAST_ADMIN");
     }
-    const [attendance, batches, summaries, checks, events, fills, machines] = await Promise.all([
+    const [attendance, batches, summaries, checks, events, fills, machines, contracts] = await Promise.all([
       prisma.attendance.count({ where: { userId: id } }),
       prisma.fillingBatch.count({ where: { operatorId: id } }),
       prisma.shiftSummary.count({ where: { operatorId: id } }),
@@ -104,8 +104,9 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
       prisma.verificationEvent.count({ where: { userId: id } }),
       prisma.fillReport.count({ where: { operatorId: id } }),
       prisma.machineReport.count({ where: { operatorId: id } }),
+      prisma.supplyContract.count({ where: { hospitalId: id } }),
     ]);
-    if (attendance + batches + summaries + checks + events + fills + machines > 0) throw new ApiError(409, "HAS_RECORDS");
+    if (attendance + batches + summaries + checks + events + fills + machines + contracts > 0) throw new ApiError(409, "HAS_RECORDS");
     await prisma.user.delete({ where: { id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
