@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  name            String
+  passwordHash    String
+  role            String
+  active          Boolean  @default(true)
+  shiftAssignment Int?
+  station         String?
+  hospitalName    String?
+  sessionVersion  Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  attendances   Attendance[]
+  machineChecks MachineCheck[]
+  batches       FillingBatch[] @relation("BatchOperator")
+  summaries     ShiftSummary[] @relation("SummaryOperator")
+  verifications VerificationEvent[]
+}
+
+model Attendance {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  workDate   String
+  shift      Int
+  clockInAt  DateTime
+  clockOutAt DateTime?
+  note       String?
+
+  @@unique([userId, workDate, shift])
+  @@index([workDate, shift])
+}
+
+model MachineCheck {
+  id         String   @id @default(cuid())
+  workDate   String
+  phase      String
+  shift      Int
+  operatorId String
+  operator   User     @relation(fields: [operatorId], references: [id])
+  status     String
+  checklist  String
+  notes      String?
+  photoUrl   String?
+  photoName  String?
+  createdAt  DateTime @default(now())
+
+  @@unique([workDate, phase])
+  @@index([workDate])
+}
+
+model FillingBatch {
+  id               String    @id @default(cuid())
+  workDate         String
+  shift            Int
+  batchNumber      Int
+  gasType          String
+  serials          String
+  pressureBar      Float
+  cylinderCount    Int       @default(3)
+  notes            String?
+  photoUrl         String?
+  photoName        String?
+  operatorId       String
+  operator         User      @relation("BatchOperator", fields: [operatorId], references: [id])
+  verified         Boolean   @default(false)
+  verifiedById     String?
+  verifiedAt       DateTime?
+  verificationNote String?
+  createdAt        DateTime  @default(now())
+
+  @@unique([workDate, shift, batchNumber])
+  @@index([workDate, shift])
+}
+
+model ShiftSummary {
+  id               String    @id @default(cuid())
+  workDate         String
+  shift            Int
+  totalBatches    Int
+  totalCylinders  Int
+  notes            String?
+  photoUrl         String?
+  photoName        String?
+  operatorId       String
+  operator         User      @relation("SummaryOperator", fields: [operatorId], references: [id])
+  verified         Boolean   @default(false)
+  verifiedById     String?
+  verifiedAt       DateTime?
+  verificationNote String?
+  createdAt        DateTime  @default(now())
+
+  @@unique([workDate, shift])
+  @@index([workDate])
+}
+
+model VerificationEvent {
+  id         String   @id @default(cuid())
+  targetType String
+  targetId   String
+  action     String
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  note       String?
+  createdAt  DateTime @default(now())
+
+  @@index([targetId])
+}

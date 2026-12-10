@@ -1,0 +1,80 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { createContext, useContext } from "react";
+import { api } from "@/lib/client";
+import type { PublicUser, Role } from "@/lib/types";
+import { Brand, LocaleTools } from "./ui";
+import { useI18n } from "./Providers";
+import type { MessageKey } from "@/lib/i18n";
+
+const SessionContext = createContext<PublicUser | null>(null);
+
+export function useSession() {
+  const value = useContext(SessionContext);
+  if (!value) throw new Error("Missing session");
+  return value;
+}
+
+const LINKS: Record<Role, { href: string; key: MessageKey }[]> = {
+  operator: [{ href: "/operator", key: "nav.workspace" }],
+  hospital_management: [{ href: "/hospital", key: "nav.verify" }],
+  company: [{ href: "/company", key: "nav.overview" }],
+  admin: [
+    { href: "/admin", key: "nav.accounts" },
+    { href: "/company", key: "nav.overview" },
+  ],
+};
+
+const ROLE_KEY: Record<Role, MessageKey> = {
+  operator: "role.operator",
+  hospital_management: "role.hospital_management",
+  company: "role.company",
+  admin: "role.admin",
+};
+
+export function Shell({ user, children }: { user: PublicUser; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { t } = useI18n();
+
+  async function signOut() {
+    await api("/api/auth/logout", { method: "POST" });
+    window.location.href = "/login";
+  }
+
+  return (
+    <SessionContext.Provider value={user}>
+      <a className="skip" href="#main">
+        {t("nav.skip")}
+      </a>
+      <header className="site-header no-print">
+        <div className="header-row">
+          <Link href="/" aria-label="SWM Fill log">
+            <Brand />
+          </Link>
+          <nav aria-label={t("nav.main")}>
+            {LINKS[user.role].map((link) => (
+              <Link key={link.href} href={link.href} className="nav-link" aria-current={pathname === link.href ? "page" : undefined}>
+                {t(link.key)}
+              </Link>
+            ))}
+          </nav>
+          <div className="header-tools">
+            <LocaleTools />
+            <div className="who">
+              <strong>{user.name}</strong>
+              <span>{t(ROLE_KEY[user.role])}</span>
+            </div>
+            <button type="button" className="btn" onClick={() => void signOut()}>
+              {t("action.signOut")}
+            </button>
+          </div>
+        </div>
+      </header>
+      <main id="main" className="main">
+        {children}
+      </main>
+    </SessionContext.Provider>
+  );
+}
