@@ -1,7 +1,5 @@
-import { ReportsDesk } from "@/components/ReportsDesk";
-import { requirePage } from "@/lib/auth";
+import { redirect } from "next/navigation";
 
-export default async function ReportsPage() {
-  await requirePage(["company", "admin"]);
-  return <ReportsDesk />;
+export default function ReportsPage() {
+  redirect("/company/income");
 }

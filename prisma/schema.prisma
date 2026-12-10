@@ -156,9 +156,18 @@ model SupplyContract {
   title         String
   body          String
   signatureFile String?
+  sourcePdf     String?
+  signedPdf     String?
   signedAt      DateTime?
   signedById    String?
   updatedAt     DateTime  @updatedAt
+}
+
+model BookClose {
+  id            String   @id
+  closedThrough String
+  closedById    String
+  closedAt      DateTime @default(now())
 }
 
 model OxygenTarget {

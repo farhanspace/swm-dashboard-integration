@@ -13,6 +13,7 @@ const TYPES: Record<string, string> = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
+  ".pdf": "application/pdf",
 };
 
 export async function GET(_request: Request, context: { params: Promise<{ name: string }> }) {
@@ -28,15 +29,14 @@ export async function GET(_request: Request, context: { params: Promise<{ name: 
     const full = findUpload(name);
     if (!full) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
     const bytes = await fs.readFile(full);
-    return new NextResponse(new Uint8Array(bytes), {
-      headers: {
-        "Content-Type": type,
-        "Content-Disposition": `inline; filename="${name}"`,
-        "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-        "Cache-Control": "private, max-age=3600",
-      },
-    });
+    const headers: Record<string, string> = {
+      "Content-Type": type,
+      "Content-Disposition": `inline; filename="${name}"`,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, max-age=3600",
+    };
+    if (ext !== ".pdf") headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+    return new NextResponse(new Uint8Array(bytes), { headers });
   } catch (error) {
     if (error instanceof Error && "code" in error && (error as NodeJS.ErrnoException).code === "ENOENT") {
       return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });

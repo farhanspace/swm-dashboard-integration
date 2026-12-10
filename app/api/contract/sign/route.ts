@@ -7,7 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
-import { removeUpload, writableUploadDir } from "@/lib/uploads";
+import { findUpload, removeUpload, writableUploadDir } from "@/lib/uploads";
+import { stampSignature } from "@/lib/contract-pdf";
 
 const schema = z.object({
   png: z.string().min(32).max(2_000_000),
@@ -33,20 +34,28 @@ export async function POST(request: Request) {
     const body = schema.parse(await request.json());
     const contract = await prisma.supplyContract.findUnique({ where: { hospitalId: user.id } });
     if (!contract) throw new ApiError(404, "NO_CONTRACT");
+    if (!contract.sourcePdf) throw new ApiError(404, "PDF_REQUIRED");
+    const sourcePath = findUpload(contract.sourcePdf);
+    if (!sourcePath) throw new ApiError(404, "PDF_REQUIRED");
     const bytes = readPng(body.png);
+    const stamped = await stampSignature(await fs.readFile(sourcePath), bytes, user.name, new Date().toISOString().slice(0, 10));
     const dir = writableUploadDir();
     await fs.mkdir(dir, { recursive: true });
     const stored = `sign-${Date.now()}-${randomBytes(4).toString("hex")}.png`;
+    const signedName = `signed-${Date.now()}-${randomBytes(4).toString("hex")}.pdf`;
     await fs.writeFile(path.join(dir, stored), bytes);
+    await fs.writeFile(path.join(dir, signedName), stamped);
     if (contract.signatureFile) removeUpload(contract.signatureFile);
+    if (contract.signedPdf) removeUpload(contract.signedPdf);
     const row = await prisma.supplyContract.update({
       where: { id: contract.id },
-      data: { signatureFile: stored, signedAt: new Date(), signedById: user.id },
+      data: { signatureFile: stored, signedPdf: signedName, signedAt: new Date(), signedById: user.id },
       include: { hospital: true },
     });
     return NextResponse.json({
       signedAt: row.signedAt?.toISOString() ?? null,
       signatureUrl: `/api/files/${stored}`,
+      signedPdfUrl: `/api/files/${signedName}`,
     });
   } catch (error) {
     return jsonError(error);
@@ -59,9 +68,10 @@ export async function DELETE() {
     const contract = await prisma.supplyContract.findUnique({ where: { hospitalId: user.id } });
     if (!contract) throw new ApiError(404, "NO_CONTRACT");
     if (contract.signatureFile) removeUpload(contract.signatureFile);
+    if (contract.signedPdf) removeUpload(contract.signedPdf);
     await prisma.supplyContract.update({
       where: { id: contract.id },
-      data: { signatureFile: null, signedAt: null, signedById: null },
+      data: { signatureFile: null, signedPdf: null, signedAt: null, signedById: null },
     });
     return NextResponse.json({ ok: true });
   } catch (error) {

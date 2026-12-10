@@ -16,6 +16,16 @@ export type LedgerRow = {
   direction: string;
   amount: number;
   workDate: string;
+  pairId: string;
+  memo: string;
+};
+
+export type CashMovement = {
+  workDate: string;
+  memo: string;
+  direction: "in" | "out";
+  amount: number;
+  contra: string;
 };
 
 const ACCOUNT_SET = new Set<string>(ACCOUNTS.map((account) => account.code));
@@ -43,14 +53,12 @@ function net(lines: LedgerRow[], code: AccountCode) {
   return debitNormal ? debit - credit : credit - debit;
 }
 
-export function buildStatements(lines: LedgerRow[], month: string) {
-  const start = `${month}-01`;
-  const end = monthEnd(month);
-  const inMonth = lines.filter((line) => line.workDate >= start && line.workDate <= end);
-  const until = lines.filter((line) => line.workDate <= end);
-  const revenue = net(inMonth, "revenue");
-  const cogs = net(inMonth, "cogs");
-  const expense = net(inMonth, "expense");
+export function buildReport(lines: LedgerRow[], from: string, to: string) {
+  const inPeriod = lines.filter((line) => line.workDate >= from && line.workDate <= to);
+  const until = lines.filter((line) => line.workDate <= to);
+  const revenue = net(inPeriod, "revenue");
+  const cogs = net(inPeriod, "cogs");
+  const expense = net(inPeriod, "expense");
   const cash = net(until, "cash");
   const receivable = net(until, "receivable");
   const inventory = net(until, "inventory");
@@ -60,8 +68,33 @@ export function buildStatements(lines: LedgerRow[], month: string) {
   const assets = cash + receivable + inventory;
   const liabilities = payable;
   const equity = capital + earnings;
+  const opening = net(
+    lines.filter((line) => line.workDate < from),
+    "cash",
+  );
+  const pairs = new Map<string, LedgerRow[]>();
+  for (const line of lines) {
+    const group = pairs.get(line.pairId) ?? [];
+    group.push(line);
+    pairs.set(line.pairId, group);
+  }
+  const movements: CashMovement[] = inPeriod
+    .filter((line) => line.account === "cash")
+    .map((line) => {
+      const other = (pairs.get(line.pairId) ?? []).find((row) => row !== line);
+      return {
+        workDate: line.workDate,
+        memo: line.memo,
+        direction: line.direction === "debit" ? "in" : "out",
+        amount: line.amount,
+        contra: other?.account ?? "",
+      };
+    });
+  const inflow = movements.filter((row) => row.direction === "in").reduce((sum, row) => sum + row.amount, 0);
+  const outflow = movements.filter((row) => row.direction === "out").reduce((sum, row) => sum + row.amount, 0);
   return {
-    month,
+    from,
+    to,
     income: { revenue, cogs, expense, profit: revenue - cogs - expense },
     balance: {
       cash,
@@ -74,6 +107,13 @@ export function buildStatements(lines: LedgerRow[], month: string) {
       earnings,
       equity,
       balanced: assets === liabilities + equity,
+    },
+    cashflow: {
+      opening,
+      inflow,
+      outflow,
+      closing: opening + inflow - outflow,
+      movements,
     },
   };
 }

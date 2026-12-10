@@ -11,6 +11,8 @@ function toDto(row: {
   title: string;
   body: string;
   signatureFile: string | null;
+  sourcePdf: string | null;
+  signedPdf: string | null;
   signedAt: Date | null;
   hospital: { name: string; hospitalName: string | null };
 }) {
@@ -22,6 +24,8 @@ function toDto(row: {
     body: row.body,
     signedAt: row.signedAt?.toISOString() ?? null,
     signatureUrl: row.signatureFile ? `/api/files/${row.signatureFile}` : null,
+    sourceUrl: row.sourcePdf ? `/api/files/${row.sourcePdf}` : null,
+    signedPdfUrl: row.signedPdf ? `/api/files/${row.signedPdf}` : null,
   };
 }
 
@@ -70,13 +74,14 @@ export async function PUT(request: Request) {
     const existing = await prisma.supplyContract.findUnique({ where: { hospitalId: hospital.id } });
     const textChanged = !existing || existing.title !== body.title || existing.body !== body.body;
     if (textChanged && existing?.signatureFile) removeUpload(existing.signatureFile);
+    if (textChanged && existing?.signedPdf) removeUpload(existing.signedPdf);
     const row = await prisma.supplyContract.upsert({
       where: { hospitalId: hospital.id },
       create: { hospitalId: hospital.id, title: body.title, body: body.body },
       update: {
         title: body.title,
         body: body.body,
-        ...(textChanged ? { signatureFile: null, signedAt: null, signedById: null } : {}),
+        ...(textChanged ? { signatureFile: null, signedPdf: null, signedAt: null, signedById: null } : {}),
       },
       include: { hospital: true },
     });

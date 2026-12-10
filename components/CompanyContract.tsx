@@ -12,9 +12,9 @@ type Contract = {
   hospitalName: string;
   signerName: string;
   title: string;
-  body: string;
   signedAt: string | null;
-  signatureUrl: string | null;
+  sourceUrl: string | null;
+  signedPdfUrl: string | null;
 };
 
 export function CompanyContract() {
@@ -23,7 +23,7 @@ export function CompanyContract() {
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [hospitalId, setHospitalId] = useState("");
   const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [ready, setReady] = useState(false);
@@ -35,7 +35,7 @@ export function CompanyContract() {
     setHospitalId(chosen);
     const contract = nextContracts.find((row) => row.hospitalId === chosen);
     setTitle(contract?.title ?? "");
-    setBody(contract?.body ?? "");
+    setFile(null);
   }
 
   useEffect(() => {
@@ -52,23 +52,24 @@ export function CompanyContract() {
     setHospitalId(id);
     const contract = contracts.find((row) => row.hospitalId === id);
     setTitle(contract?.title ?? "");
-    setBody(contract?.body ?? "");
+    setFile(null);
     setError(null);
   }
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (!hospitalId || !title.trim() || !body.trim()) {
-      setError("FIELDS_REQUIRED");
+    if (!hospitalId || !title.trim() || (!file && !current?.sourceUrl)) {
+      setError(file ? "VALIDATION" : "PDF_REQUIRED");
       return;
     }
     setPending(true);
     setError(null);
     try {
-      await api("/api/contract", {
-        method: "PUT",
-        body: JSON.stringify({ hospitalId, title: title.trim(), body: body.trim() }),
-      });
+      const form = new FormData();
+      form.set("hospitalId", hospitalId);
+      form.set("title", title.trim());
+      if (file) form.set("file", file);
+      await api("/api/contract/pdf", { method: "POST", body: form });
       const result = await api<{ hospitals: Hospital[]; contracts: Contract[] }>("/api/contract");
       apply(result.hospitals, result.contracts, hospitalId);
     } catch (err) {
@@ -77,6 +78,8 @@ export function CompanyContract() {
       setPending(false);
     }
   }
+
+  const shown = current?.signedPdfUrl || current?.sourceUrl;
 
   return (
     <div className="stack">
@@ -100,21 +103,33 @@ export function CompanyContract() {
           <Field label={t("contract.title")}>
             <input className="field" required value={title} onChange={(event) => setTitle(event.target.value)} />
           </Field>
-          <Field label={t("contract.document")} hint={current?.signatureUrl ? t("contract.clears") : undefined}>
-            <textarea className="field" required rows={12} value={body} onChange={(event) => setBody(event.target.value)} />
+          <Field label={t("contract.pdfFile")} hint={current?.signedPdfUrl ? t("contract.replaceClears") : undefined}>
+            <input
+              className="field"
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            />
           </Field>
           <button className="btn btn-primary" type="submit" disabled={pending} style={{ alignSelf: "start" }}>
-            {pending ? t("action.saving") : t("action.save")}
+            {pending ? t("action.saving") : t("contract.sendPdf")}
           </button>
         </form>
       ) : null}
-      {current?.signatureUrl ? (
-        <article className="contract">
-          <p className="muted">{t("contract.signed", { name: current.signerName, when: formatTime(current.signedAt, lang) })}</p>
-          <img className="sign-pad" src={current.signatureUrl} alt={t("contract.signHere")} style={{ marginTop: 12 }} />
-        </article>
-      ) : current ? (
+      {current?.signedAt ? (
+        <p className="muted">{t("contract.signed", { name: current.signerName, when: formatTime(current.signedAt, lang) })}</p>
+      ) : current?.sourceUrl ? (
         <p className="muted">{t("contract.unsigned")}</p>
+      ) : null}
+      {shown ? (
+        <div className="stack">
+          <p>
+            <a href={shown} target="_blank" rel="noreferrer">
+              {current?.signedPdfUrl ? t("contract.signedPdf") : t("contract.sourcePdf")}
+            </a>
+          </p>
+          <iframe className="pdf-frame" title={current?.title || t("contract.title")} src={shown} />
+        </div>
       ) : null}
     </div>
   );

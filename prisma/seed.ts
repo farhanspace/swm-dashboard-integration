@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { todayJakarta } from "../lib/dates";
 
 const prisma = new PrismaClient();
@@ -66,8 +67,33 @@ function writeSheets() {
   }
 }
 
+async function writeContractPdf() {
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([595.28, 841.89]);
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const lines: [string, number][] = [
+    ["Perjanjian pasokan gas medis", 18],
+    ["", 12],
+    ["Pihak perusahaan: SWM", 12],
+    ["Pihak rumah sakit: RSUD Harapan Sentosa", 12],
+    ["", 12],
+    ["SWM memasok tabung oksigen, dinitrogen oksida, dan udara medis", 12],
+    ["sesuai catatan pengisian yang diverifikasi rumah sakit.", 12],
+    ["Rumah sakit menandatangani PDF ini sebagai persetujuan.", 12],
+  ];
+  let y = 760;
+  for (const [text, size] of lines) {
+    if (text) page.drawText(text, { x: 48, y, size, font, color: rgb(0.16, 0.13, 0.1) });
+    y -= size + 8;
+  }
+  const dir = path.join(process.cwd(), "storage", "uploads");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "seed-contract.pdf"), await pdf.save());
+}
+
 async function main() {
   writeSheets();
+  await writeContractPdf();
   await prisma.supplyContract.deleteMany();
   await prisma.warningDismissal.deleteMany();
   await prisma.oxygenTarget.deleteMany();
@@ -118,6 +144,7 @@ async function main() {
     data: {
       hospitalId: sari.id,
       title: "Perjanjian pasokan gas medis",
+      sourcePdf: "seed-contract.pdf",
       body: `Pihak perusahaan: SWM
 Pihak rumah sakit: RSUD Harapan Sentosa
 

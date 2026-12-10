@@ -8,6 +8,9 @@ import { machineWarnings, oxygenWarnings, type WarningItem } from "@/lib/warning
 export async function GET() {
   try {
     const user = await requireUser();
+    if (user.role !== "operator" && user.role !== "company") {
+      return NextResponse.json({ warnings: [], canDismiss: false });
+    }
     const today = todayJakarta();
     const month = today.slice(0, 7);
     const [target, fills, latestMachine, dismissals] = await Promise.all([

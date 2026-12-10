@@ -325,6 +325,14 @@ legend { font-weight: 500; padding: 0; margin-bottom: 4px; }
 }
 .warning p,
 .warning .field-hint { margin: 0; color: inherit; }
+.pdf-frame {
+  width: 100%;
+  height: min(72vh, 760px);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+.period-switch { display: flex; flex-wrap: wrap; gap: 8px; }
 .books { display: flex; flex-direction: column; gap: 28px; }
 .book h2 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
 .book h3 { margin: 16px 0 0; font-size: 13px; font-weight: 500; color: var(--muted); }

@@ -53,7 +53,11 @@ export const SignaturePad = forwardRef<SignaturePadHandle, { label: string }>(fu
   function down(event: React.PointerEvent<HTMLCanvasElement>) {
     const ctx = event.currentTarget.getContext("2d");
     if (!ctx) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // A pointer that cannot be captured can still leave ink.
+    }
     drawing.current = true;
     inked.current = true;
     const p = point(event);

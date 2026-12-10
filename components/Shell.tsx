@@ -30,7 +30,8 @@ const LINKS: Record<Role, { href: string; key: MessageKey }[]> = {
   ],
   company: [
     { href: "/company", key: "nav.overview" },
-    { href: "/company/reports", key: "nav.reports" },
+    { href: "/company/income", key: "nav.income" },
+    { href: "/company/balance", key: "nav.balance" },
     { href: "/company/validation", key: "nav.validation" },
     { href: "/company/operations", key: "nav.operations" },
     { href: "/company/contract", key: "nav.contract" },
@@ -87,7 +88,7 @@ export function Shell({ user, children }: { user: PublicUser; children: React.Re
           </div>
         </aside>
         <main id="main" className="main">
-          <WarningBanner />
+          {user.role === "operator" || user.role === "company" ? <WarningBanner /> : null}
           {children}
         </main>
       </div>
