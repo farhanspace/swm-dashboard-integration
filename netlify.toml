@@ -1,0 +1,10 @@
+[build]
+  command = "npx prisma db push && npx tsx prisma/seed.ts && npx next build"
+
+[build.environment]
+  DATABASE_URL = "file:./dev.db"
+  NEXT_PUBLIC_DEMO_LOGIN = "true"
+  AUTH_SECRET = "swm-fill-log-trial-secret-please-change-32"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

@@ -24,17 +24,17 @@ npm run dev
 
 Open http://localhost:3000.
 
-Copy `.env.example` to `.env` if you do not already have one. `NEXT_PUBLIC_DEMO_LOGIN=true` shows the demo sign-in buttons. Set it to `false` before any shared deploy.
+Copy `.env.example` to `.env` if you do not already have one. Trial sign-in is on unless `NEXT_PUBLIC_DEMO_LOGIN` is `false`.
 
-Every demo password is `demo1234`.
+On the login screen, click a name to enter. To type instead, use the short username and password `1234`.
 
-| Person | Role | Email | What to try |
+| Person | Role | Username | What to try |
 | --- | --- | --- | --- |
-| Rina Hartono | Operator, Shift 1 | rina@swm.local | Today is already clocked in, with a pre-start and two batches. Add a batch, file the summary, then clock out. |
-| Budi Santoso | Operator, Shift 2 | budi@swm.local | Clock in, file batches, the shift summary, the shutdown check, then clock out. |
-| Sari Wijaya | Hospital management | sari@rsud.local | Open the queue and mark filling records verified. She cannot see attendance or machine checks. |
-| Agus Pratama | Company | agus@swm.local | Read the day sequence, filter the logs, download CSV, or print. |
-| Maya Lestari | Admin | maya@swm.local | Create an account, change a role, or restore Joko Susanto (inactive operator). |
+| Rina Hartono | Operator, Shift 1 | rina | Today is already clocked in, with a pre-start and two batches. Add a batch, file the summary, then clock out. |
+| Budi Santoso | Operator, Shift 2 | budi | Clock in, file batches, the shift summary, the shutdown check, then clock out. |
+| Sari Wijaya | Hospital management | sari | Open the queue and mark filling records verified. She cannot see attendance or machine checks. |
+| Agus Pratama | Company | agus | Read the day sequence, filter the logs, download CSV, or print. |
+| Maya Lestari | Admin | maya | Create an account, change a role, or restore Joko Susanto (inactive operator). |
 
 The seed builds three days relative to today in Asia/Jakarta: a completed day two days ago (including a machine check that needed attention), a completed yesterday, and today with Shift 1 still open. Sample images are generated sheets, not camera photos. Real photos are uploaded from the operator forms. On a phone, the photo button opens the camera.
 

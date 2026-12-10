@@ -4,22 +4,31 @@ import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { COOKIE, signSession } from "@/lib/token";
 import { toPublic } from "@/lib/auth";
+import { demoLoginEnabled, resolveDemoAccount } from "@/lib/demo";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
 
 const schema = z.object({
-  email: z.string().trim().email(),
-  password: z.string().min(1).max(200),
+  email: z.string().trim().max(200).optional().default(""),
+  username: z.string().trim().max(120).optional().default(""),
+  password: z.string().max(200).optional().default(""),
 });
 
 export async function POST(request: Request) {
   try {
     const body = schema.parse(await request.json());
-    const user = await prisma.user.findUnique({ where: { email: body.email.toLowerCase() } });
+    const demo = demoLoginEnabled() ? resolveDemoAccount(body.username || body.email) : null;
+    const email = (demo?.email ?? body.email).toLowerCase();
+    if (!email.includes("@")) throw new ApiError(401, "INVALID_LOGIN");
+    const user = await prisma.user.findUnique({ where: { email } });
     if (!user) throw new ApiError(401, "INVALID_LOGIN");
     if (!user.active) throw new ApiError(403, "ACCOUNT_INACTIVE");
-    const match = await verifyPassword(body.password, user.passwordHash);
-    if (!match) throw new ApiError(401, "INVALID_LOGIN");
+    const trialPassword = body.password === "" || body.password === "1234" || body.password === "demo1234";
+    if (!(demo && trialPassword)) {
+      if (!body.password) throw new ApiError(401, "INVALID_LOGIN");
+      const match = await verifyPassword(body.password, user.passwordHash);
+      if (!match) throw new ApiError(401, "INVALID_LOGIN");
+    }
     const token = await signSession({ sub: user.id, role: user.role, sv: user.sessionVersion });
     const response = NextResponse.json({ user: toPublic(user) });
     response.cookies.set(COOKIE, token, {

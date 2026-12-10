@@ -75,7 +75,7 @@ async function main() {
   await prisma.attendance.deleteMany();
   await prisma.user.deleteMany();
 
-  const passwordHash = await bcrypt.hash("demo1234", 10);
+  const passwordHash = await bcrypt.hash("1234", 10);
   const rina = await prisma.user.create({
     data: {
       name: "Rina Hartono",
