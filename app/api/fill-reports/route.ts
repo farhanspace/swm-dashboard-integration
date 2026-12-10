@@ -6,10 +6,12 @@ import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
 import { todayJakarta } from "@/lib/dates";
 
+const count = z.number().int().min(0).max(5);
 const schema = z.object({
   startTime: z.string().regex(/^\d{2}:\d{2}$/),
   endTime: z.string().regex(/^\d{2}:\d{2}$/),
-  cylinderCount: z.number().int().positive().max(10000),
+  cylinders6: count,
+  cylinders1: count,
   shift: z.union([z.literal(1), z.literal(2)]),
   notes: z.string().trim().min(1).max(500),
 });
@@ -19,7 +21,8 @@ function toDto(row: {
   workDate: string;
   startTime: string;
   endTime: string;
-  cylinderCount: number;
+  cylinders6: number;
+  cylinders1: number;
   shift: number;
   notes: string;
   createdAt: Date;
@@ -30,7 +33,9 @@ function toDto(row: {
     workDate: row.workDate,
     startTime: row.startTime,
     endTime: row.endTime,
-    cylinderCount: row.cylinderCount,
+    cylinders6: row.cylinders6,
+    cylinders1: row.cylinders1,
+    cylinderCount: row.cylinders6 + row.cylinders1,
     shift: row.shift,
     notes: row.notes,
     operatorName: row.operator.name,
@@ -58,12 +63,14 @@ export async function POST(request: Request) {
     const user = await requireUser(["operator"]);
     const body = schema.parse(await request.json());
     if (body.endTime <= body.startTime) throw new ApiError(400, "END_BEFORE_START");
+    if (body.cylinders6 + body.cylinders1 < 1) throw new ApiError(400, "CYLINDERS_REQUIRED");
     const row = await prisma.fillReport.create({
       data: {
         workDate: todayJakarta(),
         startTime: body.startTime,
         endTime: body.endTime,
-        cylinderCount: body.cylinderCount,
+        cylinders6: body.cylinders6,
+        cylinders1: body.cylinders1,
         shift: body.shift,
         notes: body.notes,
         operatorId: user.id,

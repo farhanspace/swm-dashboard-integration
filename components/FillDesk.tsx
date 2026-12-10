@@ -11,11 +11,15 @@ type Report = {
   workDate: string;
   startTime: string;
   endTime: string;
+  cylinders6: number;
+  cylinders1: number;
   cylinderCount: number;
   shift: number;
   notes: string;
   operatorName: string;
 };
+
+const COUNTS = ["0", "1", "2", "3", "4", "5"];
 
 export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embedded?: boolean }) {
   const { lang, t } = useI18n();
@@ -24,7 +28,8 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
   const [pending, setPending] = useState(false);
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
-  const [count, setCount] = useState("");
+  const [count6, setCount6] = useState("");
+  const [count1, setCount1] = useState("");
   const [shift, setShift] = useState("");
   const [notes, setNotes] = useState("");
   const today = todayJakarta();
@@ -41,9 +46,14 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    const cylinderCount = Number(count);
-    if (!startTime || !endTime || !shift || !notes.trim() || !Number.isInteger(cylinderCount) || cylinderCount < 1) {
+    const cylinders6 = Number(count6);
+    const cylinders1 = Number(count1);
+    if (!startTime || !endTime || !shift || !notes.trim() || count6 === "" || count1 === "") {
       setError("FIELDS_REQUIRED");
+      return;
+    }
+    if (cylinders6 + cylinders1 < 1) {
+      setError("CYLINDERS_REQUIRED");
       return;
     }
     if (endTime <= startTime) {
@@ -55,11 +65,12 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
     try {
       await api("/api/fill-reports", {
         method: "POST",
-        body: JSON.stringify({ startTime, endTime, cylinderCount, shift: Number(shift), notes: notes.trim() }),
+        body: JSON.stringify({ startTime, endTime, cylinders6, cylinders1, shift: Number(shift), notes: notes.trim() }),
       });
       setStartTime("");
       setEndTime("");
-      setCount("");
+      setCount6("");
+      setCount1("");
       setShift("");
       setNotes("");
       await load();
@@ -94,8 +105,25 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
             <Field label={t("fill.end")}>
               <input className="field" type="time" required value={endTime} onChange={(event) => setEndTime(event.target.value)} />
             </Field>
-            <Field label={t("fill.count")}>
-              <input className="field mono" inputMode="numeric" required value={count} onChange={(event) => setCount(event.target.value)} />
+            <Field label={t("fill.count6")}>
+              <select className="field" required value={count6} onChange={(event) => setCount6(event.target.value)}>
+                <option value="">{t("fill.chooseCount")}</option>
+                {COUNTS.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t("fill.count1")}>
+              <select className="field" required value={count1} onChange={(event) => setCount1(event.target.value)}>
+                <option value="">{t("fill.chooseCount")}</option>
+                {COUNTS.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
             </Field>
             <Field label={t("common.shift")}>
               <select className="field" required value={shift} onChange={(event) => setShift(event.target.value)}>
@@ -120,6 +148,8 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
               <th>{t("fill.date")}</th>
               <th>{t("fill.start")}</th>
               <th>{t("fill.end")}</th>
+              <th>{t("fill.count6")}</th>
+              <th>{t("fill.count1")}</th>
               <th>{t("fill.count")}</th>
               <th>{t("common.shift")}</th>
               <th>{t("fill.notes")}</th>
@@ -129,7 +159,7 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
           <tbody>
             {reports.length === 0 ? (
               <tr>
-                <td colSpan={7}>{t("empty.table")}</td>
+                <td colSpan={9}>{t("empty.table")}</td>
               </tr>
             ) : (
               reports.map((row) => (
@@ -137,6 +167,8 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
                   <td className="mono">{row.workDate}</td>
                   <td className="mono">{row.startTime}</td>
                   <td className="mono">{row.endTime}</td>
+                  <td className="num">{row.cylinders6}</td>
+                  <td className="num">{row.cylinders1}</td>
                   <td className="num">{row.cylinderCount}</td>
                   <td>{t(row.shift === 1 ? "shift.1" : "shift.2")}</td>
                   <td>{row.notes}</td>

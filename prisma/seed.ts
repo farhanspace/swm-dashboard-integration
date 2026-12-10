@@ -366,7 +366,8 @@ Tanda tangan manajemen rumah sakit dibuat pada halaman ini.`,
         workDate,
         startTime: "07:10",
         endTime: "11:40",
-        cylinderCount: short ? 6 : 10,
+        cylinders6: short ? 2 : 5,
+        cylinders1: short ? 4 : 5,
         shift: 1,
         notes: short
           ? "Pengisian oksigen sif pagi. Jumlah di bawah target harian."

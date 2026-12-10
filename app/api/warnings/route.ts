@@ -17,7 +17,7 @@ export async function GET() {
       prisma.warningDismissal.findMany(),
     ]);
     const filled = new Map<string, number>();
-    for (const row of fills) filled.set(row.workDate, (filled.get(row.workDate) ?? 0) + row.cylinderCount);
+    for (const row of fills) filled.set(row.workDate, (filled.get(row.workDate) ?? 0) + row.cylinders6 + row.cylinders1);
     const hidden = new Set(dismissals.map((row) => row.key));
     const warnings: WarningItem[] = [
       ...oxygenWarnings(month, today, target?.cylinders ?? null, filled),
