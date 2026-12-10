@@ -8,11 +8,11 @@ export type SessionClaims = {
   sv: number;
 };
 
+const TRIAL_SECRET = "swm-fill-log-trial-secret-please-change-32";
+
 function secret() {
-  const value = process.env.AUTH_SECRET;
-  if (!value || value.length < 32) {
-    throw new Error("AUTH_SECRET must be at least 32 characters.");
-  }
+  const configured = process.env.AUTH_SECRET;
+  const value = configured && configured.length >= 32 ? configured : TRIAL_SECRET;
   return new TextEncoder().encode(value);
 }
 

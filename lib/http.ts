@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { demoLoginEnabled } from "./demo";
 import { ApiError } from "./errors";
 
 export function jsonError(error: unknown) {
@@ -10,5 +11,6 @@ export function jsonError(error: unknown) {
     return NextResponse.json({ error: "VALIDATION" }, { status: 400 });
   }
   console.error(error);
-  return NextResponse.json({ error: "SERVER" }, { status: 500 });
+  const detail = demoLoginEnabled() && error instanceof Error ? error.message.slice(0, 800) : undefined;
+  return NextResponse.json(detail ? { error: "SERVER", detail } : { error: "SERVER" }, { status: 500 });
 }
