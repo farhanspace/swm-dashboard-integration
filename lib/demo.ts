@@ -19,6 +19,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 ];
 
 export function demoLoginEnabled() {
+  if (process.env.NODE_ENV === "production") return false;
   return process.env.NEXT_PUBLIC_DEMO_LOGIN !== "false";
 }
 

@@ -2,13 +2,14 @@ import type { User } from "@prisma/client";
 import { ApiError } from "./errors";
 import { prisma } from "./prisma";
 import { todayJakarta, isWorkDate } from "./dates";
-import { findUpload } from "./uploads";
+import { canReadFile } from "./file-access";
+import { existsUpload } from "./uploads";
 import type { CheckKey, DayPayload, GasType, MachinePhase, MachineStatus, Role } from "./types";
 import { CHECK_KEYS } from "./types";
 
-export function assertPhoto(url: string) {
+export async function assertPhoto(url: string, user: { id: string; role: string }) {
   const match = /^\/api\/files\/([a-zA-Z0-9._-]+)$/.exec(url);
-  if (!match || !findUpload(match[1])) throw new ApiError(400, "PHOTO_REQUIRED");
+  if (!match || !(await existsUpload(match[1])) || !(await canReadFile(user, match[1]))) throw new ApiError(400, "PHOTO_REQUIRED");
   return { url, fileName: match[1] };
 }
 

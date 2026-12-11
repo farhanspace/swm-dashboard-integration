@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       if (!summary) throw new ApiError(400, "SHUTDOWN_NEEDS_SUMMARY");
     }
 
-    const photo = assertPhoto(body.photoUrl);
+    const photo = await assertPhoto(body.photoUrl, user);
     if (!CHECK_KEYS.every((key) => key in body.checklist)) throw new ApiError(400, "VALIDATION");
 
     const row = await prisma.machineCheck.create({

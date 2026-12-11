@@ -12,8 +12,12 @@ const TRIAL_SECRET = "swm-fill-log-trial-secret-please-change-32";
 
 function secret() {
   const configured = process.env.AUTH_SECRET;
-  const value = configured && configured.length >= 32 ? configured : TRIAL_SECRET;
-  return new TextEncoder().encode(value);
+  const usable = configured && configured.length >= 32 && configured !== TRIAL_SECRET ? configured : "";
+  if (process.env.NODE_ENV === "production") {
+    if (!usable) throw new Error("AUTH_SECRET");
+    return new TextEncoder().encode(usable);
+  }
+  return new TextEncoder().encode(usable || TRIAL_SECRET);
 }
 
 export async function signSession(claims: SessionClaims) {

@@ -1,6 +1,9 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { prisma } from "./prisma";
+import { ApiError } from "./errors";
 
 const SAFE_NAME = /^[a-zA-Z0-9._-]+$/;
 
@@ -40,6 +43,31 @@ export function writableUploadDir() {
   return writable;
 }
 
+export function objectStorageConfigured() {
+  return Boolean(process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY);
+}
+
+let remote: S3Client | null = null;
+
+function s3() {
+  if (!remote) {
+    remote = new S3Client({
+      region: process.env.S3_REGION || "auto",
+      endpoint: process.env.S3_ENDPOINT || undefined,
+      forcePathStyle: true,
+      credentials: {
+        accessKeyId: process.env.S3_ACCESS_KEY_ID || "",
+        secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || "",
+      },
+    });
+  }
+  return remote;
+}
+
+function bucket() {
+  return process.env.S3_BUCKET || "";
+}
+
 export function findUpload(name: string) {
   if (!SAFE_NAME.test(name)) return null;
   const dirs = [writableUploadDir(), ...bundledUploadDirs()];
@@ -51,8 +79,58 @@ export function findUpload(name: string) {
   return null;
 }
 
-export function removeUpload(name: string) {
+export async function existsUpload(name: string) {
+  if (!SAFE_NAME.test(name)) return false;
+  if (objectStorageConfigured()) {
+    try {
+      await s3().send(new HeadObjectCommand({ Bucket: bucket(), Key: name }));
+      return true;
+    } catch {
+      // Seed sheets stay on disk when object storage has no copy.
+    }
+  }
+  return Boolean(findUpload(name));
+}
+
+export async function readUpload(name: string) {
+  if (!SAFE_NAME.test(name)) return null;
+  if (objectStorageConfigured()) {
+    try {
+      const result = await s3().send(new GetObjectCommand({ Bucket: bucket(), Key: name }));
+      if (result.Body) return Buffer.from(await result.Body.transformToByteArray());
+    } catch {
+      // Fall through to a bundled seed file.
+    }
+  }
   const full = findUpload(name);
-  if (!full) return;
-  fs.rmSync(full, { force: true });
+  if (!full) return null;
+  return fs.readFileSync(full);
+}
+
+export async function writeUpload(name: string, bytes: Buffer, ownerId: string) {
+  if (!SAFE_NAME.test(name)) throw new ApiError(400, "VALIDATION");
+  if (objectStorageConfigured()) {
+    await s3().send(new PutObjectCommand({ Bucket: bucket(), Key: name, Body: bytes }));
+  } else if (process.env.NODE_ENV === "production") {
+    throw new ApiError(503, "STORAGE_UNAVAILABLE");
+  } else {
+    const dir = writableUploadDir();
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, name), bytes);
+  }
+  await prisma.storedFile.upsert({
+    where: { name },
+    create: { name, ownerId },
+    update: { ownerId },
+  });
+}
+
+export async function removeUpload(name: string) {
+  if (!SAFE_NAME.test(name)) return;
+  if (objectStorageConfigured()) {
+    await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: name })).catch(() => undefined);
+  }
+  const full = findUpload(name);
+  if (full) fs.rmSync(full, { force: true });
+  await prisma.storedFile.deleteMany({ where: { name } });
 }

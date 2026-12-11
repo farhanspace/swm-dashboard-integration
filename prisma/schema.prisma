@@ -175,6 +175,20 @@ model OxygenTarget {
   cylinders  Int
 }
 
+model StoredFile {
+  name      String   @id
+  ownerId   String
+  createdAt DateTime @default(now())
+}
+
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  bucket    String
+  createdAt DateTime @default(now())
+
+  @@index([bucket, createdAt])
+}
+
 model WarningDismissal {
   id            String   @id @default(cuid())
   key           String   @unique

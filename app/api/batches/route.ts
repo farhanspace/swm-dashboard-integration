@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     });
     if (summary) throw new ApiError(400, "SUMMARY_LOCKED");
 
-    const photo = assertPhoto(body.photoUrl);
+    const photo = await assertPhoto(body.photoUrl, user);
     const row = await prisma.fillingBatch.create({
       data: {
         workDate: body.workDate,

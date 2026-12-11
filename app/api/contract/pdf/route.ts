@@ -1,12 +1,10 @@
 import { randomBytes } from "crypto";
-import fs from "fs/promises";
-import path from "path";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
-import { removeUpload, writableUploadDir } from "@/lib/uploads";
+import { removeUpload, writeUpload } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
@@ -16,7 +14,7 @@ function isPdf(bytes: Uint8Array) {
 
 export async function POST(request: Request) {
   try {
-    await requireUser(["company", "admin"]);
+    const user = await requireUser(["company", "admin"]);
     const form = await request.formData();
     const hospitalId = String(form.get("hospitalId") ?? "");
     const title = String(form.get("title") ?? "").trim();
@@ -33,15 +31,13 @@ export async function POST(request: Request) {
       const bytes = new Uint8Array(await upload.arrayBuffer());
       if (!isPdf(bytes)) throw new ApiError(400, "PDF_TYPE");
       if (bytes.length > 8_000_000) throw new ApiError(400, "PDF_SIZE");
-      const dir = writableUploadDir();
-      await fs.mkdir(dir, { recursive: true });
       sourcePdf = `contract-${Date.now()}-${randomBytes(4).toString("hex")}.pdf`;
-      await fs.writeFile(path.join(dir, sourcePdf), bytes);
-      if (existing?.sourcePdf && existing.sourcePdf !== sourcePdf) removeUpload(existing.sourcePdf);
+      await writeUpload(sourcePdf, Buffer.from(bytes), user.id);
+      if (existing?.sourcePdf && existing.sourcePdf !== sourcePdf) await removeUpload(existing.sourcePdf);
       clearSign = true;
     }
-    if (clearSign && existing?.signatureFile) removeUpload(existing.signatureFile);
-    if (clearSign && existing?.signedPdf) removeUpload(existing.signedPdf);
+    if (clearSign && existing?.signatureFile) await removeUpload(existing.signatureFile);
+    if (clearSign && existing?.signedPdf) await removeUpload(existing.signedPdf);
     const row = await prisma.supplyContract.upsert({
       where: { hospitalId: hospital.id },
       create: {

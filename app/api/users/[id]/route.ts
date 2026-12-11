@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser, toPublic } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
+import { passwordIssue } from "@/lib/password-policy";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
 
@@ -17,7 +18,7 @@ const schema = z
       .toLowerCase()
       .regex(/^[a-z0-9._-]{3,32}$/)
       .optional(),
-    password: z.string().min(4).max(72).optional().or(z.literal("")),
+    password: z.string().max(72).optional().or(z.literal("")),
     role: z.enum(["operator", "hospital_management", "company", "admin"]),
     shiftAssignment: z.number().int().min(1).max(2).nullable(),
     station: z.string().trim().max(80).nullable(),
@@ -30,6 +31,10 @@ const schema = z
     }
     if (value.role === "hospital_management" && (!value.hospitalName || value.hospitalName.length < 2)) {
       ctx.addIssue({ code: "custom", path: ["hospitalName"], message: "HOSPITAL_REQUIRED" });
+    }
+    if (value.password) {
+      const issue = passwordIssue(value.password);
+      if (issue) ctx.addIssue({ code: "custom", path: ["password"], message: issue });
     }
   });
 
@@ -78,7 +83,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return NextResponse.json({ error: target.includes("username") ? "USERNAME_TAKEN" : "EMAIL_TAKEN" }, { status: 409 });
     }
     if (error instanceof z.ZodError) {
-      const custom = error.issues.find((issue) => issue.message === "SHIFT_REQUIRED" || issue.message === "HOSPITAL_REQUIRED");
+      const custom = error.issues.find((issue) =>
+        ["SHIFT_REQUIRED", "HOSPITAL_REQUIRED", "PASSWORD_SHORT", "PASSWORD_WEAK"].includes(issue.message),
+      );
       if (custom) return NextResponse.json({ error: custom.message }, { status: 400 });
     }
     return jsonError(error);

@@ -1,11 +1,9 @@
 import { randomBytes } from "crypto";
-import fs from "fs/promises";
-import path from "path";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
-import { writableUploadDir } from "@/lib/uploads";
+import { writeUpload } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
@@ -29,9 +27,7 @@ export async function POST(request: Request) {
     const ext = sniff(bytes);
     if (!ext) throw new ApiError(400, "FILE_TYPE");
     const stored = `${Date.now()}-${randomBytes(6).toString("hex")}${ext}`;
-    const dir = writableUploadDir();
-    await fs.mkdir(dir, { recursive: true });
-    await fs.writeFile(path.join(dir, stored), bytes);
+    await writeUpload(stored, bytes, user.id);
     return NextResponse.json({
       url: `/api/files/${stored}`,
       fileName: stored,

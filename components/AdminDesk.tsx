@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
+import { passwordIssue } from "@/lib/password-policy";
 import { ROLE_LABEL } from "@/lib/labels";
 import { ROLES, type PublicUser, type Role } from "@/lib/types";
 import { useI18n } from "./Providers";
@@ -88,9 +89,12 @@ export function AdminDesk() {
       setError("HOSPITAL_REQUIRED");
       return;
     }
-    if (!draft.id && draft.password.length < 8) {
-      setError("VALIDATION");
-      return;
+    if (!draft.id || draft.password) {
+      const issue = passwordIssue(draft.password);
+      if (issue) {
+        setError(issue);
+        return;
+      }
     }
     setPending(true);
     setError(null);

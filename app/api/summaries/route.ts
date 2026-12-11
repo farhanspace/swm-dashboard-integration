@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     const notes = body.notes?.trim() ? body.notes.trim() : null;
     if (batches.length === 0 && (!notes || notes.length < 8)) throw new ApiError(400, "NO_BATCHES");
 
-    const photo = assertPhoto(body.photoUrl);
+    const photo = await assertPhoto(body.photoUrl, user);
     const row = await prisma.shiftSummary.create({
       data: {
         workDate: body.workDate,

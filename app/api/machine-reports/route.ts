@@ -64,10 +64,10 @@ export async function POST(request: Request) {
   try {
     const user = await requireUser(["operator"]);
     const body = schema.parse(await request.json());
-    const compressor = assertPhoto(body.compressorPhotoUrl);
-    const generator = assertPhoto(body.generatorPhotoUrl);
-    const filler = assertPhoto(body.fillerPhotoUrl);
-    const meter = assertPhoto(body.meterPhotoUrl);
+    const compressor = await assertPhoto(body.compressorPhotoUrl, user);
+    const generator = await assertPhoto(body.generatorPhotoUrl, user);
+    const filler = await assertPhoto(body.fillerPhotoUrl, user);
+    const meter = await assertPhoto(body.meterPhotoUrl, user);
     const row = await prisma.machineReport.create({
       data: {
         workDate: todayJakarta(),

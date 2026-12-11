@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
+import { passwordIssue } from "@/lib/password-policy";
 import { ROLE_LABEL } from "@/lib/labels";
 import { ROLES, type PublicUser, type Role } from "@/lib/types";
 import { useI18n } from "./Providers";
@@ -76,6 +77,13 @@ export function CompanyUsersDesk() {
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (!draft) return;
+    if (!draft.id || draft.password) {
+      const issue = passwordIssue(draft.password);
+      if (issue) {
+        setError(issue);
+        return;
+      }
+    }
     setPending(true);
     setError(null);
     const email = draft.id ? draft.email : `${draft.username.trim().toLowerCase()}@swm.local`;
@@ -147,7 +155,7 @@ export function CompanyUsersDesk() {
               <input className="field mono" required minLength={3} value={draft.username} onChange={(event) => setDraft({ ...draft, username: event.target.value })} />
             </Field>
             <Field label={t("admin.password")} hint={draft.id ? t("users.passwordHint") : t("users.passwordNew")}>
-              <input className="field" type="password" autoComplete="new-password" minLength={draft.id ? undefined : 4} required={!draft.id} value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} />
+              <input className="field" type="password" autoComplete="new-password" minLength={draft.id ? undefined : 10} required={!draft.id} value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} />
             </Field>
             <Field label={t("admin.role")}>
               <select className="field" value={draft.role} onChange={(event) => setDraft({ ...draft, role: event.target.value as Role })}>

@@ -1,9 +1,9 @@
-import fs from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
-import { findUpload } from "@/lib/uploads";
+import { canReadFile } from "@/lib/file-access";
+import { readUpload } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
@@ -18,7 +18,7 @@ const TYPES: Record<string, string> = {
 
 export async function GET(_request: Request, context: { params: Promise<{ name: string }> }) {
   try {
-    await requireUser();
+    const user = await requireUser();
     const { name } = await context.params;
     if (!/^[a-zA-Z0-9._-]+$/.test(name)) {
       return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
@@ -26,9 +26,9 @@ export async function GET(_request: Request, context: { params: Promise<{ name: 
     const ext = path.extname(name).toLowerCase();
     const type = TYPES[ext];
     if (!type) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-    const full = findUpload(name);
-    if (!full) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-    const bytes = await fs.readFile(full);
+    if (!(await canReadFile(user, name))) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+    const bytes = await readUpload(name);
+    if (!bytes) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
     const headers: Record<string, string> = {
       "Content-Type": type,
       "Content-Disposition": `inline; filename="${name}"`,

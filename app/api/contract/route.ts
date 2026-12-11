@@ -73,8 +73,8 @@ export async function PUT(request: Request) {
     if (!hospital || hospital.role !== "hospital_management") throw new ApiError(404, "NOT_FOUND");
     const existing = await prisma.supplyContract.findUnique({ where: { hospitalId: hospital.id } });
     const textChanged = !existing || existing.title !== body.title || existing.body !== body.body;
-    if (textChanged && existing?.signatureFile) removeUpload(existing.signatureFile);
-    if (textChanged && existing?.signedPdf) removeUpload(existing.signedPdf);
+    if (textChanged && existing?.signatureFile) await removeUpload(existing.signatureFile);
+    if (textChanged && existing?.signedPdf) await removeUpload(existing.signedPdf);
     const row = await prisma.supplyContract.upsert({
       where: { hospitalId: hospital.id },
       create: { hospitalId: hospital.id, title: body.title, body: body.body },
