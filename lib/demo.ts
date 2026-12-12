@@ -19,7 +19,10 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 ];
 
 export function demoLoginEnabled() {
-  if (process.env.NODE_ENV === "production") return false;
+  // Production needs an explicit "true" (Netlify). Local stays on unless set to "false".
+  if (process.env.NODE_ENV === "production") {
+    return process.env.NEXT_PUBLIC_DEMO_LOGIN === "true";
+  }
   return process.env.NEXT_PUBLIC_DEMO_LOGIN !== "false";
 }
 

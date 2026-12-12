@@ -1,9 +1,9 @@
 [build]
-  command = "npx prisma generate && npx prisma db push && npx tsx prisma/bootstrap.ts && npx next build"
+  command = "npx prisma generate && npx prisma db push && npx tsx prisma/bootstrap.ts && npx tsx prisma/ensure-demo.ts && npx next build"
 
 [build.environment]
   DATABASE_URL = "file:./dev.db"
-  NEXT_PUBLIC_DEMO_LOGIN = "false"
+  NEXT_PUBLIC_DEMO_LOGIN = "true"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
