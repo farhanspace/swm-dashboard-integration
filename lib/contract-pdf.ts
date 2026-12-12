@@ -18,5 +18,5 @@ export async function stampSignature(pdfBytes: Uint8Array, pngBytes: Uint8Array,
   const width = Math.min(240, image.width);
   const height = (image.height / image.width) * width;
   page.drawImage(image, { x: 48, y: 680 - height, width, height });
-  return Buffer.from(await pdf.save());
+  return Buffer.from(await pdf.save({ useObjectStreams: true }));
 }

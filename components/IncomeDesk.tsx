@@ -38,6 +38,12 @@ function money(value: number) {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 }
 
+function formatAmountDots(value: string) {
+  const digits = value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 15);
+  if (!digits) return "";
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
 function dayAfter(date: string) {
   const [year, month, day] = date.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
@@ -234,7 +240,15 @@ export function IncomeDesk() {
             <input className="field" value={memo} required onChange={(event) => setMemo(event.target.value)} />
           </Field>
           <Field label={t("finance.amount")}>
-            <input className="field mono" inputMode="numeric" value={amount} required onChange={(event) => setAmount(event.target.value)} />
+            <input
+              className="field mono"
+              inputMode="decimal"
+              autoComplete="off"
+              value={amount}
+              required
+              onChange={(event) => setAmount(formatAmountDots(event.target.value))}
+              onBlur={() => setAmount((current) => formatAmountDots(current))}
+            />
           </Field>
           <Field label={t("finance.debit")}>
             <select className="field" value={debit} onChange={(event) => setDebit(event.target.value as AccountCode)}>

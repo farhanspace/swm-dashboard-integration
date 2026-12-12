@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
+import { compressPhoto } from "@/lib/compress-photo";
 import { writeUpload } from "@/lib/uploads";
 
 export const runtime = "nodejs";
@@ -26,8 +27,9 @@ export async function POST(request: Request) {
     const bytes = Buffer.from(await file.arrayBuffer());
     const ext = sniff(bytes);
     if (!ext) throw new ApiError(400, "FILE_TYPE");
-    const stored = `${Date.now()}-${randomBytes(6).toString("hex")}${ext}`;
-    await writeUpload(stored, bytes, user.id);
+    const storedBytes = await compressPhoto(bytes);
+    const stored = `${Date.now()}-${randomBytes(6).toString("hex")}.jpg`;
+    await writeUpload(stored, storedBytes, user.id);
     return NextResponse.json({
       url: `/api/files/${stored}`,
       fileName: stored,

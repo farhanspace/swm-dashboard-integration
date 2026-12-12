@@ -2,13 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
+import { todayJakarta } from "@/lib/dates";
 import { FillDesk } from "./FillDesk";
 import { MachineRunDesk } from "./MachineRunDesk";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field } from "./ui";
 
 export function CompanyOperations() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const today = todayJakarta();
+  const [from, setFrom] = useState(`${today.slice(0, 7)}-01`);
+  const [to, setTo] = useState(today);
   const [cylinders, setCylinders] = useState("");
   const [daily, setDaily] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +66,18 @@ export function CompanyOperations() {
         </button>
       </form>
       <ErrorLine code={error} />
+      <form className="row" action="/api/operations/pdf" method="get">
+        <Field label={t("ops.from")} hint={t("ops.exportHint")}>
+          <input className="field" type="date" name="from" required value={from} onChange={(event) => setFrom(event.target.value)} />
+        </Field>
+        <Field label={t("ops.to")}>
+          <input className="field" type="date" name="to" required value={to} onChange={(event) => setTo(event.target.value)} />
+        </Field>
+        <input type="hidden" name="lang" value={lang} />
+        <button className="btn btn-primary" type="submit" disabled={!from || !to || from > to} style={{ alignSelf: "end" }}>
+          {t("ops.export")}
+        </button>
+      </form>
       <FillDesk canFile={false} embedded />
       <MachineRunDesk canFile={false} embedded />
     </div>

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
+import { compressPdf } from "@/lib/compress-pdf";
 import { removeUpload, writeUpload } from "@/lib/uploads";
 
 export const runtime = "nodejs";
@@ -28,11 +29,12 @@ export async function POST(request: Request) {
     let sourcePdf = existing?.sourcePdf ?? null;
     let clearSign = false;
     if (upload) {
-      const bytes = new Uint8Array(await upload.arrayBuffer());
+      const bytes = Buffer.from(await upload.arrayBuffer());
       if (!isPdf(bytes)) throw new ApiError(400, "PDF_TYPE");
       if (bytes.length > 8_000_000) throw new ApiError(400, "PDF_SIZE");
+      const stored = await compressPdf(bytes);
       sourcePdf = `contract-${Date.now()}-${randomBytes(4).toString("hex")}.pdf`;
-      await writeUpload(sourcePdf, Buffer.from(bytes), user.id);
+      await writeUpload(sourcePdf, stored, user.id);
       if (existing?.sourcePdf && existing.sourcePdf !== sourcePdf) await removeUpload(existing.sourcePdf);
       clearSign = true;
     }

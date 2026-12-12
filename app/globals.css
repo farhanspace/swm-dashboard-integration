@@ -194,6 +194,7 @@ h1, h2, h3, p { margin: 0; }
   background: var(--raised);
   font-weight: 500;
 }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .btn:hover:not(:disabled) { background: var(--hover); }
 .btn:disabled { opacity: 0.5; }
 .btn-primary {

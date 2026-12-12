@@ -43,21 +43,49 @@ export function writableUploadDir() {
   return writable;
 }
 
+type ObjectStore = {
+  bucket: string;
+  region: string;
+  endpoint?: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+};
+
+function objectStore(): ObjectStore | null {
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID || "";
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY || "";
+  const bucketName = process.env.R2_BUCKET || process.env.S3_BUCKET || "";
+  if (!bucketName || !accessKeyId || !secretAccessKey) return null;
+  const account = (process.env.R2_ACCOUNT_ID || "").trim();
+  const endpoint = account ? `https://${account}.r2.cloudflarestorage.com` : process.env.S3_ENDPOINT || undefined;
+  return {
+    bucket: bucketName,
+    region: process.env.S3_REGION || "auto",
+    endpoint,
+    accessKeyId,
+    secretAccessKey,
+  };
+}
+
 export function objectStorageConfigured() {
-  return Boolean(process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY);
+  return objectStore() !== null;
 }
 
 let remote: S3Client | null = null;
 
 function s3() {
+  const store = objectStore();
+  if (!store) throw new ApiError(503, "STORAGE_UNAVAILABLE");
   if (!remote) {
     remote = new S3Client({
-      region: process.env.S3_REGION || "auto",
-      endpoint: process.env.S3_ENDPOINT || undefined,
+      region: store.region,
+      endpoint: store.endpoint,
       forcePathStyle: true,
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
       credentials: {
-        accessKeyId: process.env.S3_ACCESS_KEY_ID || "",
-        secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || "",
+        accessKeyId: store.accessKeyId,
+        secretAccessKey: store.secretAccessKey,
       },
     });
   }
@@ -65,7 +93,17 @@ function s3() {
 }
 
 function bucket() {
-  return process.env.S3_BUCKET || "";
+  return objectStore()?.bucket || "";
+}
+
+function contentType(name: string) {
+  const ext = name.slice(name.lastIndexOf(".")).toLowerCase();
+  if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
+  if (ext === ".png") return "image/png";
+  if (ext === ".webp") return "image/webp";
+  if (ext === ".pdf") return "application/pdf";
+  if (ext === ".svg") return "image/svg+xml";
+  return "application/octet-stream";
 }
 
 export function findUpload(name: string) {
@@ -110,7 +148,7 @@ export async function readUpload(name: string) {
 export async function writeUpload(name: string, bytes: Buffer, ownerId: string) {
   if (!SAFE_NAME.test(name)) throw new ApiError(400, "VALIDATION");
   if (objectStorageConfigured()) {
-    await s3().send(new PutObjectCommand({ Bucket: bucket(), Key: name, Body: bytes }));
+    await s3().send(new PutObjectCommand({ Bucket: bucket(), Key: name, Body: bytes, ContentType: contentType(name) }));
   } else if (process.env.NODE_ENV === "production") {
     throw new ApiError(503, "STORAGE_UNAVAILABLE");
   } else {
