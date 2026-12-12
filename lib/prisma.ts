@@ -58,7 +58,12 @@ function productionDatabaseUrl() {
   }
 }
 
-const databaseUrl = process.env.NODE_ENV === "production" ? productionDatabaseUrl() : null;
+function resolveDatabaseUrl() {
+  if (process.env.NODE_ENV !== "production") return process.env.DATABASE_URL ?? undefined;
+  return productionDatabaseUrl() ?? process.env.DATABASE_URL ?? undefined;
+}
+
+const databaseUrl = resolveDatabaseUrl();
 
 export const prisma =
   globalForPrisma.swmPrisma ??

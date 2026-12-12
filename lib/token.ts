@@ -13,11 +13,12 @@ const TRIAL_SECRET = "swm-fill-log-trial-secret-please-change-32";
 function secret() {
   const configured = process.env.AUTH_SECRET;
   const usable = configured && configured.length >= 32 && configured !== TRIAL_SECRET ? configured : "";
-  if (process.env.NODE_ENV === "production") {
-    if (!usable) throw new Error("AUTH_SECRET");
-    return new TextEncoder().encode(usable);
+  if (usable) return new TextEncoder().encode(usable);
+  // Trial Netlify builds can sign sessions without a custom secret when demo login is on.
+  if (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_DEMO_LOGIN === "true") {
+    return new TextEncoder().encode(TRIAL_SECRET);
   }
-  return new TextEncoder().encode(usable || TRIAL_SECRET);
+  throw new Error("AUTH_SECRET");
 }
 
 export async function signSession(claims: SessionClaims) {

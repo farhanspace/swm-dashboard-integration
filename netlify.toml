@@ -5,5 +5,8 @@
   DATABASE_URL = "file:./dev.db"
   NEXT_PUBLIC_DEMO_LOGIN = "true"
 
+[functions]
+  included_files = ["prisma/dev.db", "prisma/dev.db-journal"]
+
 [[plugins]]
   package = "@netlify/plugin-nextjs"
