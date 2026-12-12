@@ -26,7 +26,7 @@ async function rasterize(input: Buffer) {
     disableWorker: true,
     isEvalSupported: false,
     useSystemFonts: true,
-  });
+  } as Parameters<typeof pdfjs.getDocument>[0]);
   const doc = await task.promise;
   if (doc.numPages < 1 || doc.numPages > MAX_PAGES) {
     await task.destroy();
@@ -42,7 +42,11 @@ async function rasterize(input: Buffer) {
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+    await page.render({
+      canvasContext: ctx as unknown as CanvasRenderingContext2D,
+      viewport,
+      canvas: canvas as unknown as HTMLCanvasElement,
+    }).promise;
     const image = await out.embedJpg(canvas.toBuffer("image/jpeg", 72));
     const sheet = out.addPage([base.width, base.height]);
     sheet.drawImage(image, { x: 0, y: 0, width: base.width, height: base.height });
