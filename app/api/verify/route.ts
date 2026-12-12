@@ -6,8 +6,7 @@ import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
 
 const schema = z.object({
-  targetType: z.enum(["batch", "summary"]),
-  targetId: z.string().min(1),
+  month: z.string().regex(/^\d{4}-\d{2}$/),
   verified: z.boolean(),
   note: z.string().trim().max(1000).optional().nullable(),
 });
@@ -24,40 +23,45 @@ export async function POST(request: Request) {
       verificationNote: body.verified ? note : null,
     };
 
-    if (body.targetType === "batch") {
-      const existing = await prisma.fillingBatch.findUnique({ where: { id: body.targetId } });
-      if (!existing) throw new ApiError(404, "NOT_FOUND");
-      await prisma.$transaction([
-        prisma.fillingBatch.update({ where: { id: body.targetId }, data: stamp }),
-        prisma.verificationEvent.create({
-          data: {
-            targetType: "batch",
-            targetId: body.targetId,
-            action: body.verified ? "verified" : "revoked",
-            userId: user.id,
-            note,
-          },
-        }),
-      ]);
-    } else {
-      const existing = await prisma.shiftSummary.findUnique({ where: { id: body.targetId } });
-      if (!existing) throw new ApiError(404, "NOT_FOUND");
-      await prisma.$transaction([
-        prisma.shiftSummary.update({ where: { id: body.targetId }, data: stamp }),
-        prisma.verificationEvent.create({
-          data: {
-            targetType: "summary",
-            targetId: body.targetId,
-            action: body.verified ? "verified" : "revoked",
-            userId: user.id,
-            note,
-          },
-        }),
-      ]);
-    }
+    await prisma.$transaction([
+      prisma.monthValidation.upsert({
+        where: { month: body.month },
+        create: {
+          month: body.month,
+          verified: body.verified,
+          verifiedById: stamp.verifiedById,
+          verifiedAt: stamp.verifiedAt,
+          note,
+        },
+        update: {
+          verified: body.verified,
+          verifiedById: stamp.verifiedById,
+          verifiedAt: stamp.verifiedAt,
+          note,
+        },
+      }),
+      prisma.fillingBatch.updateMany({
+        where: { workDate: { startsWith: body.month } },
+        data: stamp,
+      }),
+      prisma.shiftSummary.updateMany({
+        where: { workDate: { startsWith: body.month } },
+        data: stamp,
+      }),
+      prisma.verificationEvent.create({
+        data: {
+          targetType: "month",
+          targetId: body.month,
+          action: body.verified ? "verified" : "revoked",
+          userId: user.id,
+          note,
+        },
+      }),
+    ]);
 
     return NextResponse.json({ ok: true });
   } catch (error) {
+    if (error instanceof z.ZodError) return jsonError(new ApiError(400, "VALIDATION"));
     return jsonError(error);
   }
 }

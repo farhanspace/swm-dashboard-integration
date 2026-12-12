@@ -396,6 +396,21 @@ table.data th {
 table.data td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.data tbody tr:hover td { background: var(--hover); }
 table.data th.num, table.data td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.data th.sortable { padding: 0; }
+table.data .sort-btn {
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: inherit;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+table.data th.num .sort-btn { text-align: right; }
+table.data .sort-btn:hover { color: var(--ink); }
 
 .mark {
   display: inline-flex;
