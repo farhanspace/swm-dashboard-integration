@@ -15,7 +15,9 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const showDemo = process.env.NEXT_PUBLIC_DEMO_LOGIN !== "false";
+  const showDemo =
+    process.env.NEXT_PUBLIC_DEMO_LOGIN === "true" ||
+    (process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_DEMO_LOGIN !== "false");
 
   useEffect(() => {
     document.title = `${t("action.signIn")} · SWM`;
