@@ -19,6 +19,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   { username: "sari", email: "sari@rsud.local", role: "hospital_management", name: "Sari Wijaya" },
   { username: "agus", email: "agus@swm.local", role: "company", name: "Agus Pratama" },
   { username: "maya", email: "maya@swm.local", role: "admin", name: "Maya Lestari" },
+  { username: "monitor", email: "monitor@swm.local", role: "monitor", name: "Monitor Owner" },
 ];
 
 export function demoLoginEnabled() {

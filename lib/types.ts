@@ -1,4 +1,4 @@
-export type Role = "operator" | "hospital_management" | "company" | "admin";
+export type Role = "operator" | "hospital_management" | "company" | "admin" | "monitor";
 export type GasType = "oxygen" | "nitrous" | "medical_air" | "co2" | "nitrogen";
 export type MachinePhase = "pre_start" | "shutdown";
 export type MachineStatus = "pass" | "attention" | "fail";
@@ -10,7 +10,7 @@ export type CheckKey =
   | "emergency_stop"
   | "area_clear";
 
-export const ROLES: Role[] = ["operator", "hospital_management", "company", "admin"];
+export const ROLES: Role[] = ["operator", "hospital_management", "company", "admin", "monitor"];
 export const GAS_TYPES: GasType[] = ["oxygen", "nitrous", "medical_air", "co2", "nitrogen"];
 export const CHECK_KEYS: CheckKey[] = [
   "pressure_gauge",
@@ -135,6 +135,8 @@ export function homeFor(role: Role) {
       return "/company";
     case "admin":
       return "/admin";
+    case "monitor":
+      return "/monitor";
   }
 }
 
@@ -143,5 +145,6 @@ export function canOpen(role: Role, path: string) {
   if (path.startsWith("/hospital")) return role === "hospital_management";
   if (path.startsWith("/company")) return role === "company" || role === "admin";
   if (path.startsWith("/admin")) return role === "admin";
+  if (path.startsWith("/monitor")) return role === "monitor" || role === "admin";
   return true;
 }

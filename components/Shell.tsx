@@ -42,8 +42,10 @@ const LINKS: Record<Role, { href: string; key: MessageKey }[]> = {
   ],
   admin: [
     { href: "/admin", key: "nav.accounts" },
+    { href: "/monitor", key: "nav.monitor" },
     { href: "/company", key: "nav.overview" },
   ],
+  monitor: [{ href: "/monitor", key: "nav.monitor" }],
 };
 
 const ROLE_KEY: Record<Role, MessageKey> = {
@@ -51,6 +53,7 @@ const ROLE_KEY: Record<Role, MessageKey> = {
   hospital_management: "role.hospital_management",
   company: "role.company",
   admin: "role.admin",
+  monitor: "role.monitor",
 };
 
 export function Shell({ user, children }: { user: PublicUser; children: React.ReactNode }) {

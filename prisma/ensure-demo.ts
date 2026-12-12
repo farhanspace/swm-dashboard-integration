@@ -3,6 +3,11 @@ import { PrismaClient } from "@prisma/client";
 import { DEMO_ACCOUNTS, DEMO_API_KEY, DEMO_PASSWORD } from "../lib/demo";
 import { hashPassword } from "../lib/password";
 
+function defaultMonitorBaseUrl() {
+  const fromEnv = (process.env.MONITOR_SWM_URL || process.env.URL || process.env.DEPLOY_PRIME_URL || "").replace(/\/+$/, "");
+  return fromEnv || "https://swm-oksigen.netlify.app";
+}
+
 async function main() {
   if (process.env.NEXT_PUBLIC_DEMO_LOGIN === "false") {
     console.log("Demo login is off. Skipping trial accounts.");
@@ -55,6 +60,25 @@ async function main() {
         },
       });
       console.log("Ensured trial monitoring API key.");
+    }
+
+    const baseUrl = defaultMonitorBaseUrl();
+    const existingClient = await prisma.monitoredClient.findFirst({ where: { name: "SWM" } });
+    if (!existingClient) {
+      await prisma.monitoredClient.create({
+        data: {
+          name: "SWM",
+          baseUrl,
+          apiKey: DEMO_API_KEY,
+          active: true,
+        },
+      });
+      console.log(`Ensured monitored client SWM → ${baseUrl}`);
+    } else {
+      await prisma.monitoredClient.update({
+        where: { id: existingClient.id },
+        data: { apiKey: DEMO_API_KEY, active: true },
+      });
     }
   } finally {
     await prisma.$disconnect();

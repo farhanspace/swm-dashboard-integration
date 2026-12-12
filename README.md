@@ -53,14 +53,18 @@ Shift 2: clock in, repeatable 3-cylinder batches, shift filling summary, machine
 
 Clocking out closes the shift even if a step was skipped. Skipped steps stay visible as not done.
 
-## Monitoring API
+## Monitoring API (client side — SWM)
 
 - `GET /api/health` — public health check (database + Cloudflare R2/D1 flags)
-- `GET /api/v1/monitoring/profit?month=YYYY-MM` — client profit (laba rugi) for an external dashboard
+- `GET /api/v1/monitoring/profit?month=YYYY-MM` — client profit (laba rugi)
 - Auth: `Authorization: Bearer swm_…` or `X-API-Key: swm_…`
-- Company users create and revoke keys under **API keys**
+- Company users create keys under **API keys**. Trial key: `swm_trial_monitoring_key_change_me_01`
 
-Ledger text/numeric snapshots sync to Cloudflare R2 (`data/ledger.json`, `data/profit/…`) when R2 is configured. Optional Cloudflare D1 mirror: set `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID` and apply `cloudflare/d1-schema.sql`.
+## Monitor (you watch clients)
+
+Sign in as trial user **monitor** / password `1234`. Open **Monitor clients**, add SWM with its site URL and API key, then **Refresh** to pull health and profit into the monitor database.
+
+Ledger snapshots sync to Cloudflare R2 when R2 is configured. Optional D1: `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID` + `cloudflare/d1-schema.sql`.
 
 ## Scripts
 

@@ -72,6 +72,10 @@ export function LoginForm() {
               <b>{t("role.admin")}</b>
               <span>{t("login.adminLine")}</span>
             </li>
+            <li>
+              <b>{t("role.monitor")}</b>
+              <span>{t("login.monitorLine")}</span>
+            </li>
           </ul>
         </div>
       </section>

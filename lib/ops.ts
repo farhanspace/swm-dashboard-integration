@@ -79,7 +79,8 @@ export function asRole(value: string): Role {
     value === "operator" ||
     value === "hospital_management" ||
     value === "company" ||
-    value === "admin"
+    value === "admin" ||
+    value === "monitor"
   ) {
     return value;
   }

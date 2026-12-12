@@ -7,6 +7,7 @@ export const ROLE_LABEL: Record<Role, MessageKey> = {
   hospital_management: "role.hospital_management",
   company: "role.company",
   admin: "role.admin",
+  monitor: "role.monitor",
 };
 
 export const GAS_LABEL: Record<GasType, MessageKey> = {
