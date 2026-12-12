@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE, readSession } from "./lib/token";
 
-const PUBLIC = new Set(["/login", "/api/auth/login", "/api/auth/logout", "/api/auth/clear", "/icon", "/icon.svg", "/favicon.ico"]);
+const PUBLIC = new Set(["/login", "/api/auth/login", "/api/auth/logout", "/api/auth/clear", "/api/health", "/icon", "/icon.svg", "/favicon.ico"]);
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname.startsWith("/_next")) return NextResponse.next();
   if (PUBLIC.has(pathname)) return NextResponse.next();
+  // External monitoring clients authenticate with an API key inside the route.
+  if (pathname.startsWith("/api/v1/")) return NextResponse.next();
 
   const token = request.cookies.get(COOKIE)?.value;
   if (!token) {

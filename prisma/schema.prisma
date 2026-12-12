@@ -220,6 +220,19 @@ model LedgerLine {
   @@index([pairId])
 }
 
+model ApiKey {
+  id          String    @id @default(cuid())
+  name        String
+  keyPrefix   String
+  keyHash     String    @unique
+  createdById String
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+
+  @@index([keyPrefix])
+}
+
 model VerificationEvent {
   id         String   @id @default(cuid())
   targetType String

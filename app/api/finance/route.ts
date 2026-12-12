@@ -78,6 +78,8 @@ export async function POST(request: Request) {
         { ...shared, account: body.credit as AccountCode, direction: "credit" },
       ],
     });
+    const { syncNumericDataToCloudflare } = await import("@/lib/cloud-data");
+    void syncNumericDataToCloudflare().catch(() => undefined);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return jsonError(error);

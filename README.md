@@ -53,6 +53,15 @@ Shift 2: clock in, repeatable 3-cylinder batches, shift filling summary, machine
 
 Clocking out closes the shift even if a step was skipped. Skipped steps stay visible as not done.
 
+## Monitoring API
+
+- `GET /api/health` — public health check (database + Cloudflare R2/D1 flags)
+- `GET /api/v1/monitoring/profit?month=YYYY-MM` — client profit (laba rugi) for an external dashboard
+- Auth: `Authorization: Bearer swm_…` or `X-API-Key: swm_…`
+- Company users create and revoke keys under **API keys**
+
+Ledger text/numeric snapshots sync to Cloudflare R2 (`data/ledger.json`, `data/profit/…`) when R2 is configured. Optional Cloudflare D1 mirror: set `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID` and apply `cloudflare/d1-schema.sql`.
+
 ## Scripts
 
 - `npm run dev` — local app

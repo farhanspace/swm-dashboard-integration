@@ -37,6 +37,7 @@ const LINKS: Record<Role, { href: string; key: MessageKey }[]> = {
     { href: "/company/machines", key: "nav.companyMachines" },
     { href: "/company/maintenance", key: "nav.maintenance" },
     { href: "/company/contract", key: "nav.contract" },
+    { href: "/company/api-keys", key: "nav.apiKeys" },
     { href: "/company/users", key: "nav.accounts" },
   ],
   admin: [
