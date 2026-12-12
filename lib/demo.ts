@@ -2,6 +2,9 @@ import type { Role } from "@/lib/types";
 
 export const DEMO_PASSWORD = "1234";
 
+/** Trial monitoring key (Netlify ensure-demo). Not for real production clients. */
+export const DEMO_API_KEY = "swm_trial_monitoring_key_change_me_01";
+
 export type DemoAccount = {
   username: string;
   email: string;

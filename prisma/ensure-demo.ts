@@ -1,5 +1,6 @@
+import { createHash } from "crypto";
 import { PrismaClient } from "@prisma/client";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "../lib/demo";
+import { DEMO_ACCOUNTS, DEMO_API_KEY, DEMO_PASSWORD } from "../lib/demo";
 import { hashPassword } from "../lib/password";
 
 async function main() {
@@ -11,8 +12,9 @@ async function main() {
   const prisma = new PrismaClient();
   try {
     const passwordHash = await hashPassword(DEMO_PASSWORD);
+    let companyId: string | null = null;
     for (const account of DEMO_ACCOUNTS) {
-      await prisma.user.upsert({
+      const user = await prisma.user.upsert({
         where: { email: account.email },
         update: {
           name: account.name,
@@ -36,8 +38,24 @@ async function main() {
           passwordHash,
         },
       });
+      if (account.role === "company") companyId = user.id;
     }
     console.log(`Ensured ${DEMO_ACCOUNTS.length} trial accounts.`);
+
+    if (companyId) {
+      const keyHash = createHash("sha256").update(DEMO_API_KEY).digest("hex");
+      await prisma.apiKey.upsert({
+        where: { keyHash },
+        update: { name: "Trial monitoring", revokedAt: null, createdById: companyId },
+        create: {
+          name: "Trial monitoring",
+          keyPrefix: DEMO_API_KEY.slice(0, 12),
+          keyHash,
+          createdById: companyId,
+        },
+      });
+      console.log("Ensured trial monitoring API key.");
+    }
   } finally {
     await prisma.$disconnect();
   }
