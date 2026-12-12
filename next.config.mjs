@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["bcryptjs", "@prisma/client", "sharp", "pdfjs-dist", "@napi-rs/canvas"],
+  serverExternalPackages: ["bcryptjs", "@prisma/client", "sharp", "pdfjs-dist", "@napi-rs/canvas", "exceljs"],
   outputFileTracingIncludes: {
     "/**": ["./prisma/dev.db", "./storage/uploads/**", "./node_modules/.prisma/client/**"],
   },

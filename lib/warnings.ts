@@ -17,11 +17,6 @@ function addDays(date: string, days: number) {
   return next.toISOString().slice(0, 10);
 }
 
-export function dailyOxygenTarget(monthly: number, month: string) {
-  const days = Number(monthEnd(month).slice(8));
-  return monthly / days;
-}
-
 export function maintenanceCycle(hours: number) {
   if (!Number.isFinite(hours) || hours < 800) return null;
   const into = Math.round((hours % 1000) * 10) / 10;
@@ -29,26 +24,34 @@ export function maintenanceCycle(hours: number) {
   return Math.floor((hours - 0.05) / 1000);
 }
 
+/** Old UI stored a month total. Daily targets stay below 100 cylinders. */
+export function asDailyOxygenTarget(cylinders: number, month: string) {
+  if (!Number.isFinite(cylinders) || cylinders <= 0) return cylinders;
+  if (cylinders < 100) return Math.round(cylinders);
+  const days = Number(monthEnd(month).slice(8));
+  return Math.max(1, Math.round(cylinders / days));
+}
+
 export function oxygenWarnings(
   month: string,
   today: string,
-  monthlyTarget: number | null,
+  dailyTarget: number | null,
   filledByDate: Map<string, number>,
 ) {
-  if (!monthlyTarget || monthlyTarget <= 0 || !today.startsWith(month)) return [];
-  const daily = dailyOxygenTarget(monthlyTarget, month);
+  if (!dailyTarget || dailyTarget <= 0 || !today.startsWith(month)) return [];
+  const target = asDailyOxygenTarget(dailyTarget, month);
   const warnings: WarningItem[] = [];
   for (let day = 1; day <= Number(monthEnd(month).slice(8)); day += 1) {
     const date = `${month}-${String(day).padStart(2, "0")}`;
     if (addDays(date, 2) > today) continue;
     const filled = filledByDate.get(date) ?? 0;
-    if (filled + 1e-9 < daily) {
+    if (filled + 1e-9 < target) {
       warnings.push({
         key: `oxygen:${date}`,
         kind: "oxygen",
         date,
         filled,
-        dailyTarget: Math.round(daily * 10) / 10,
+        dailyTarget: target,
       });
     }
   }

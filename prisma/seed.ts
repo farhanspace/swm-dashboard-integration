@@ -97,6 +97,7 @@ async function main() {
   await prisma.supplyContract.deleteMany();
   await prisma.warningDismissal.deleteMany();
   await prisma.oxygenTarget.deleteMany();
+  await prisma.monthValidation.deleteMany();
   await prisma.machineReport.deleteMany();
   await prisma.fillReport.deleteMany();
   await prisma.verificationEvent.deleteMany();
@@ -381,7 +382,7 @@ Tanda tangan manajemen rumah sakit dibuat pada halaman ini.`,
     });
   }
 
-  await prisma.oxygenTarget.create({ data: { month: today.slice(0, 7), cylinders: 310 } });
+  await prisma.oxygenTarget.create({ data: { month: today.slice(0, 7), cylinders: 10 } });
   const month = today.slice(0, 7);
   const judgedThrough = daysAgo(2);
   for (let day = 1; day <= Number(judgedThrough.slice(8)); day += 1) {

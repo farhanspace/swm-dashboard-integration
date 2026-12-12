@@ -175,6 +175,15 @@ model OxygenTarget {
   cylinders  Int
 }
 
+model MonthValidation {
+  month        String    @id
+  verified     Boolean   @default(false)
+  verifiedById String?
+  verifiedAt   DateTime?
+  note         String?
+  updatedAt    DateTime  @updatedAt
+}
+
 model StoredFile {
   name      String   @id
   ownerId   String

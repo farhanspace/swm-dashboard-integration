@@ -43,21 +43,25 @@ export async function GET(request: Request) {
     const lang = url.searchParams.get("lang") === "en" ? "en" : "id";
     if (!isWorkDate(from) || !isWorkDate(to) || from > to || daySpan(from, to) > 62) throw new ApiError(400, "DATE_RANGE");
 
-    const [reports, summaries, hospital] = await Promise.all([
+    const [reports, hospital] = await Promise.all([
       prisma.fillReport.findMany({
         where: { workDate: { gte: from, lte: to } },
         include: { operator: true },
         orderBy: [{ workDate: "asc" }, { shift: "asc" }, { startTime: "asc" }],
       }),
-      prisma.shiftSummary.findMany({ where: { workDate: { gte: from, lte: to } } }),
       prisma.user.findFirst({ where: { role: "hospital_management", active: true }, orderBy: { name: "asc" } }),
     ]);
-    const verified = new Set(summaries.filter((row) => row.verified).map((row) => `${row.workDate}:${row.shift}`));
+    const monthKeys = [...new Set(reports.map((row) => row.workDate.slice(0, 7)))];
+    const monthRows = monthKeys.length
+      ? await prisma.monthValidation.findMany({ where: { month: { in: monthKeys }, verified: true } })
+      : [];
+    const verifiedMonths = new Set(monthRows.map((row) => row.month));
     const months = MONTHS[lang];
     const sameMonth = from.slice(0, 7) === to.slice(0, 7);
     const monthIndex = Number(from.slice(5, 7)) - 1;
     const rows: RecapRow[] = reports.map((row) => {
       const month = Number(row.workDate.slice(5, 7)) - 1;
+      const monthKey = row.workDate.slice(0, 7);
       return {
         timestamp: jakartaStamp(row.createdAt),
         officer: row.operator.name,
@@ -69,7 +73,7 @@ export async function GET(request: Request) {
         end: row.endTime.replace(":", "."),
         shift: `SHIFT ${row.shift}`,
         notes: row.notes,
-        verification: verified.has(`${row.workDate}:${row.shift}`) ? (lang === "en" ? "Verified" : "Terverifikasi") : lang === "en" ? "Not yet" : "Belum",
+        verification: verifiedMonths.has(monthKey) ? (lang === "en" ? "Verified" : "Terverifikasi") : lang === "en" ? "Not yet" : "Belum",
       };
     });
     const bytes = await buildOperationsPdf({

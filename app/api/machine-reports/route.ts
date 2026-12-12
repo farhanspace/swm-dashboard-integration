@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
+import { ApiError } from "@/lib/errors";
 import { assertPhoto } from "@/lib/ops";
 import { todayJakarta } from "@/lib/dates";
 
@@ -45,14 +46,26 @@ function toDto(row: {
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const user = await requireUser(["operator", "company", "admin"]);
+    const url = new URL(request.url);
+    const from = url.searchParams.get("from");
+    const to = url.searchParams.get("to");
+    const ranged = Boolean(from && to);
+    if (ranged && (user.role === "company" || user.role === "admin")) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from!) || !/^\d{4}-\d{2}-\d{2}$/.test(to!) || from! > to!) {
+        throw new ApiError(400, "DATE_RANGE");
+      }
+    }
     const rows = await prisma.machineReport.findMany({
-      where: user.role === "operator" ? { operatorId: user.id } : undefined,
+      where: {
+        ...(user.role === "operator" ? { operatorId: user.id } : {}),
+        ...(ranged && (user.role === "company" || user.role === "admin") ? { workDate: { gte: from!, lte: to! } } : {}),
+      },
       include: { operator: true },
-      orderBy: { createdAt: "desc" },
-      take: 40,
+      orderBy: [{ workDate: "desc" }, { createdAt: "desc" }],
+      take: ranged ? 500 : 40,
     });
     return NextResponse.json({ reports: rows.map(toDto) });
   } catch (error) {
