@@ -336,9 +336,14 @@ legend { font-weight: 500; padding: 0; margin-bottom: 4px; }
 .period-switch { display: flex; flex-wrap: wrap; gap: 8px; }
 .mutasi-split {
   display: grid;
-  grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.4fr);
-  gap: 20px;
-  align-items: start;
+  grid-template-columns: minmax(280px, 38%) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.mutasi-form,
+.mutasi-list {
+  min-height: 420px;
+  border: 1px solid var(--ink);
 }
 .finance-tabs {
   display: flex;

@@ -136,7 +136,7 @@ export function FinanceDesk() {
   }
 
   const tabs: { id: Tab; label: MessageKey }[] = [
-    { id: "mutasi", label: "finance.cashflow" },
+    { id: "mutasi", label: "finance.mutasiTab" },
     { id: "income", label: "finance.income" },
     { id: "balance", label: "finance.balance" },
   ];
@@ -161,13 +161,14 @@ export function FinanceDesk() {
           </button>
         ))}
       </div>
-      {tab === "balance" ? (
+      {tab !== "mutasi" && tab === "balance" ? (
         <Field label={t("finance.position")}>
           <input className="field" type="date" value={asOf} onChange={(event) => event.target.value && setAsOf(event.target.value)} />
         </Field>
-      ) : (
+      ) : null}
+      {tab !== "mutasi" && tab !== "balance" ? (
         <>
-          <div className="period-switch" role="group" aria-label={t("finance.cashflow")}>
+          <div className="period-switch" role="group" aria-label={t("finance.income")}>
             <button type="button" className={mode === "month" ? "btn btn-primary" : "btn"} aria-pressed={mode === "month"} onClick={() => setMode("month")}>
               {t("finance.byMonth")}
             </button>
@@ -190,11 +191,11 @@ export function FinanceDesk() {
             </div>
           )}
         </>
-      )}
+      ) : null}
       <ErrorLine code={error} />
       {tab === "mutasi" ? (
         <div className="mutasi-split">
-          <form className="panel stack" onSubmit={(event) => void save(event)}>
+          <form className="panel stack mutasi-form" onSubmit={(event) => void save(event)}>
             <h2 style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>{t("finance.addMutasi")}</h2>
             <Field label={t("finance.date")}>
               <input className="field" type="date" required value={entryDate} onChange={(event) => setEntryDate(event.target.value)} />
@@ -232,8 +233,30 @@ export function FinanceDesk() {
               {pending ? t("action.saving") : t("action.save")}
             </button>
           </form>
-          <section className="panel book">
+          <section className="panel book mutasi-list">
             <h2>{t("finance.cashflow")}</h2>
+            <div className="period-switch" role="group" aria-label={t("finance.cashflow")}>
+              <button type="button" className={mode === "month" ? "btn btn-primary" : "btn"} aria-pressed={mode === "month"} onClick={() => setMode("month")}>
+                {t("finance.byMonth")}
+              </button>
+              <button type="button" className={mode === "range" ? "btn btn-primary" : "btn"} aria-pressed={mode === "range"} onClick={() => setMode("range")}>
+                {t("finance.byRange")}
+              </button>
+            </div>
+            {mode === "month" ? (
+              <Field label={t("finance.month")}>
+                <input className="field" type="month" value={month} onChange={(event) => event.target.value && setMonth(event.target.value)} />
+              </Field>
+            ) : (
+              <div className="form-grid">
+                <Field label={t("finance.from")}>
+                  <input className="field" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+                </Field>
+                <Field label={t("finance.to")}>
+                  <input className="field" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+                </Field>
+              </div>
+            )}
             {report ? (
               <>
                 <table className="statement">
