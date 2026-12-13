@@ -1,7 +1,5 @@
-import { BalanceDesk } from "@/components/BalanceDesk";
-import { requirePage } from "@/lib/auth";
+import { redirect } from "next/navigation";
 
-export default async function BalancePage() {
-  await requirePage(["company", "admin"]);
-  return <BalanceDesk />;
+export default function BalancePage() {
+  redirect("/company/finance");
 }

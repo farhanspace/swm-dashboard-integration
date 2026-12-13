@@ -334,6 +334,27 @@ legend { font-weight: 500; padding: 0; margin-bottom: 4px; }
   background: #fff;
 }
 .period-switch { display: flex; flex-wrap: wrap; gap: 8px; }
+.finance-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.finance-tab {
+  min-width: 140px;
+  padding: 14px 22px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.finance-tab:hover { background: var(--hover); }
+.finance-tab.is-active {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
 .books { display: flex; flex-direction: column; gap: 28px; }
 .book h2 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
 .book h3 { margin: 16px 0 0; font-size: 13px; font-weight: 500; color: var(--muted); }

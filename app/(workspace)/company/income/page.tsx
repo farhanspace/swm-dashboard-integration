@@ -1,7 +1,5 @@
-import { IncomeDesk } from "@/components/IncomeDesk";
-import { requirePage } from "@/lib/auth";
+import { redirect } from "next/navigation";
 
-export default async function IncomePage() {
-  await requirePage(["company", "admin"]);
-  return <IncomeDesk />;
+export default function IncomePage() {
+  redirect("/company/finance");
 }
