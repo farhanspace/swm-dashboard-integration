@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
 import { todayJakarta } from "@/lib/dates";
-import { ACCOUNTS, type AccountCode, type CashMovement } from "@/lib/finance";
+import { type CashMovement } from "@/lib/finance";
 import { CloseBooks } from "./CloseBooks";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field } from "./ui";
@@ -35,17 +35,6 @@ type Report = {
     closing: number;
     movements: CashMovement[];
   };
-};
-
-const accountKey: Record<string, MessageKey> = {
-  cash: "finance.cash",
-  receivable: "finance.receivable",
-  inventory: "finance.inventory",
-  payable: "finance.payable",
-  capital: "finance.capital",
-  revenue: "finance.revenue",
-  cogs: "finance.cogs",
-  expense: "finance.opex",
 };
 
 function money(value: number) {
@@ -80,7 +69,6 @@ export function FinanceDesk() {
   const [amount, setAmount] = useState("");
   const [entryDate, setEntryDate] = useState(today);
   const [direction, setDirection] = useState<"in" | "out">("in");
-  const [contra, setContra] = useState<AccountCode>("revenue");
 
   useEffect(() => {
     document.title = `${t("nav.finance")} · SWM`;
@@ -112,8 +100,8 @@ export function FinanceDesk() {
   async function save(event: React.FormEvent) {
     event.preventDefault();
     const parsed = Number(amount.replace(/\D/g, ""));
-    const debitAccount = direction === "in" ? "cash" : contra;
-    const creditAccount = direction === "in" ? contra : "cash";
+    const debitAccount = direction === "in" ? "cash" : "expense";
+    const creditAccount = direction === "in" ? "revenue" : "cash";
     if (!memo.trim() || !Number.isInteger(parsed) || parsed <= 0 || debitAccount === creditAccount) {
       setError("VALIDATION");
       return;
@@ -220,15 +208,6 @@ export function FinanceDesk() {
                 <option value="out">{t("finance.outflow")}</option>
               </select>
             </Field>
-            <Field label={t("finance.contra")}>
-              <select className="field" value={contra} onChange={(event) => setContra(event.target.value as AccountCode)}>
-                {ACCOUNTS.filter((account) => account.code !== "cash").map((account) => (
-                  <option key={account.code} value={account.code}>
-                    {t(accountKey[account.code])}
-                  </option>
-                ))}
-              </select>
-            </Field>
             <button className="btn btn-primary" type="submit" disabled={pending} style={{ alignSelf: "start" }}>
               {pending ? t("action.saving") : t("action.save")}
             </button>
@@ -276,7 +255,6 @@ export function FinanceDesk() {
                         <tr>
                           <th>{t("finance.date")}</th>
                           <th>{t("finance.memo")}</th>
-                          <th>{t("finance.contra")}</th>
                           <th className="num">{t("finance.inflow")}</th>
                           <th className="num">{t("finance.outflow")}</th>
                         </tr>
@@ -286,7 +264,6 @@ export function FinanceDesk() {
                           <tr key={`${row.workDate}-${row.memo}-${index}`}>
                             <td className="mono">{row.workDate}</td>
                             <td>{row.memo}</td>
-                            <td>{accountKey[row.contra] ? t(accountKey[row.contra]) : "—"}</td>
                             <td className="num mono">{row.direction === "in" ? money(row.amount) : ""}</td>
                             <td className="num mono">{row.direction === "out" ? money(row.amount) : ""}</td>
                           </tr>
