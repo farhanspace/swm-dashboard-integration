@@ -79,8 +79,8 @@ export function FinanceDesk() {
   const [memo, setMemo] = useState("");
   const [amount, setAmount] = useState("");
   const [entryDate, setEntryDate] = useState(today);
-  const [debit, setDebit] = useState<AccountCode>("cash");
-  const [credit, setCredit] = useState<AccountCode>("revenue");
+  const [direction, setDirection] = useState<"in" | "out">("in");
+  const [contra, setContra] = useState<AccountCode>("revenue");
 
   useEffect(() => {
     document.title = `${t("nav.finance")} · SWM`;
@@ -112,7 +112,9 @@ export function FinanceDesk() {
   async function save(event: React.FormEvent) {
     event.preventDefault();
     const parsed = Number(amount.replace(/\D/g, ""));
-    if (!memo.trim() || !Number.isInteger(parsed) || parsed <= 0 || debit === credit) {
+    const debitAccount = direction === "in" ? "cash" : contra;
+    const creditAccount = direction === "in" ? contra : "cash";
+    if (!memo.trim() || !Number.isInteger(parsed) || parsed <= 0 || debitAccount === creditAccount) {
       setError("VALIDATION");
       return;
     }
@@ -121,7 +123,7 @@ export function FinanceDesk() {
     try {
       await api("/api/finance", {
         method: "POST",
-        body: JSON.stringify({ workDate: entryDate, memo: memo.trim(), amount: parsed, debit, credit }),
+        body: JSON.stringify({ workDate: entryDate, memo: memo.trim(), amount: parsed, debit: debitAccount, credit: creditAccount }),
       });
       setMemo("");
       setAmount("");
@@ -190,62 +192,106 @@ export function FinanceDesk() {
         </>
       )}
       <ErrorLine code={error} />
-      {report && tab === "mutasi" ? (
-        <section className="panel book">
-          <h2>{t("finance.cashflow")}</h2>
-          <table className="statement">
-            <tbody>
-              <tr>
-                <td>{t("finance.opening")}</td>
-                <td className="mono">{money(report.cashflow.opening)}</td>
-              </tr>
-            </tbody>
-          </table>
-          {report.cashflow.movements.length === 0 ? (
-            <p className="muted">{t("finance.noMovement")}</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="data">
-                <thead>
-                  <tr>
-                    <th>{t("finance.date")}</th>
-                    <th>{t("finance.memo")}</th>
-                    <th>{t("finance.contra")}</th>
-                    <th className="num">{t("finance.inflow")}</th>
-                    <th className="num">{t("finance.outflow")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.cashflow.movements.map((row, index) => (
-                    <tr key={`${row.workDate}-${row.memo}-${index}`}>
-                      <td className="mono">{row.workDate}</td>
-                      <td>{row.memo}</td>
-                      <td>{accountKey[row.contra] ? t(accountKey[row.contra]) : "—"}</td>
-                      <td className="num mono">{row.direction === "in" ? money(row.amount) : ""}</td>
-                      <td className="num mono">{row.direction === "out" ? money(row.amount) : ""}</td>
+      {tab === "mutasi" ? (
+        <div className="mutasi-split">
+          <form className="panel stack" onSubmit={(event) => void save(event)}>
+            <h2 style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>{t("finance.addMutasi")}</h2>
+            <Field label={t("finance.date")}>
+              <input className="field" type="date" required value={entryDate} onChange={(event) => setEntryDate(event.target.value)} />
+            </Field>
+            <Field label={t("finance.memo")}>
+              <input className="field" value={memo} required onChange={(event) => setMemo(event.target.value)} />
+            </Field>
+            <Field label={t("finance.amount")}>
+              <input
+                className="field mono"
+                inputMode="decimal"
+                autoComplete="off"
+                value={amount}
+                required
+                onChange={(event) => setAmount(formatAmountDots(event.target.value))}
+                onBlur={() => setAmount((current) => formatAmountDots(current))}
+              />
+            </Field>
+            <Field label={t("finance.direction")}>
+              <select className="field" value={direction} onChange={(event) => setDirection(event.target.value as "in" | "out")}>
+                <option value="in">{t("finance.inflow")}</option>
+                <option value="out">{t("finance.outflow")}</option>
+              </select>
+            </Field>
+            <Field label={t("finance.contra")}>
+              <select className="field" value={contra} onChange={(event) => setContra(event.target.value as AccountCode)}>
+                {ACCOUNTS.filter((account) => account.code !== "cash").map((account) => (
+                  <option key={account.code} value={account.code}>
+                    {t(accountKey[account.code])}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <button className="btn btn-primary" type="submit" disabled={pending} style={{ alignSelf: "start" }}>
+              {pending ? t("action.saving") : t("action.save")}
+            </button>
+          </form>
+          <section className="panel book">
+            <h2>{t("finance.cashflow")}</h2>
+            {report ? (
+              <>
+                <table className="statement">
+                  <tbody>
+                    <tr>
+                      <td>{t("finance.opening")}</td>
+                      <td className="mono">{money(report.cashflow.opening)}</td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <table className="statement">
-            <tbody>
-              <tr>
-                <td>{t("finance.inflow")}</td>
-                <td className="mono">{money(report.cashflow.inflow)}</td>
-              </tr>
-              <tr>
-                <td>{t("finance.outflow")}</td>
-                <td className="mono">{money(report.cashflow.outflow)}</td>
-              </tr>
-              <tr className="total">
-                <td>{t("finance.closing")}</td>
-                <td className="mono">{money(report.cashflow.closing)}</td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
+                  </tbody>
+                </table>
+                {report.cashflow.movements.length === 0 ? (
+                  <p className="muted">{t("finance.noMovement")}</p>
+                ) : (
+                  <div className="table-wrap">
+                    <table className="data">
+                      <thead>
+                        <tr>
+                          <th>{t("finance.date")}</th>
+                          <th>{t("finance.memo")}</th>
+                          <th>{t("finance.contra")}</th>
+                          <th className="num">{t("finance.inflow")}</th>
+                          <th className="num">{t("finance.outflow")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.cashflow.movements.map((row, index) => (
+                          <tr key={`${row.workDate}-${row.memo}-${index}`}>
+                            <td className="mono">{row.workDate}</td>
+                            <td>{row.memo}</td>
+                            <td>{accountKey[row.contra] ? t(accountKey[row.contra]) : "—"}</td>
+                            <td className="num mono">{row.direction === "in" ? money(row.amount) : ""}</td>
+                            <td className="num mono">{row.direction === "out" ? money(row.amount) : ""}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <table className="statement">
+                  <tbody>
+                    <tr>
+                      <td>{t("finance.inflow")}</td>
+                      <td className="mono">{money(report.cashflow.inflow)}</td>
+                    </tr>
+                    <tr>
+                      <td>{t("finance.outflow")}</td>
+                      <td className="mono">{money(report.cashflow.outflow)}</td>
+                    </tr>
+                    <tr className="total">
+                      <td>{t("finance.closing")}</td>
+                      <td className="mono">{money(report.cashflow.closing)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </>
+            ) : null}
+          </section>
+        </div>
       ) : null}
       {report && tab === "income" ? (
         <section className="panel book">
@@ -339,51 +385,6 @@ export function FinanceDesk() {
         </section>
       ) : null}
       <CloseBooks closedThrough={report?.closedThrough ?? null} onChanged={() => setReloadKey((value) => value + 1)} />
-      {tab !== "balance" ? (
-        <form className="panel stack" onSubmit={(event) => void save(event)}>
-          <h2 style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>{t("finance.add")}</h2>
-          <div className="form-grid">
-            <Field label={t("finance.date")}>
-              <input className="field" type="date" required value={entryDate} onChange={(event) => setEntryDate(event.target.value)} />
-            </Field>
-            <Field label={t("finance.memo")}>
-              <input className="field" value={memo} required onChange={(event) => setMemo(event.target.value)} />
-            </Field>
-            <Field label={t("finance.amount")}>
-              <input
-                className="field mono"
-                inputMode="decimal"
-                autoComplete="off"
-                value={amount}
-                required
-                onChange={(event) => setAmount(formatAmountDots(event.target.value))}
-                onBlur={() => setAmount((current) => formatAmountDots(current))}
-              />
-            </Field>
-            <Field label={t("finance.debit")}>
-              <select className="field" value={debit} onChange={(event) => setDebit(event.target.value as AccountCode)}>
-                {ACCOUNTS.map((account) => (
-                  <option key={account.code} value={account.code}>
-                    {t(accountKey[account.code])}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={t("finance.credit")}>
-              <select className="field" value={credit} onChange={(event) => setCredit(event.target.value as AccountCode)}>
-                {ACCOUNTS.map((account) => (
-                  <option key={account.code} value={account.code}>
-                    {t(accountKey[account.code])}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
-          <button className="btn btn-primary" type="submit" disabled={pending} style={{ alignSelf: "start" }}>
-            {pending ? t("action.saving") : t("action.save")}
-          </button>
-        </form>
-      ) : null}
     </div>
   );
 }
