@@ -10,7 +10,6 @@ import { useI18n } from "./Providers";
 
 export function LoginForm() {
   const { t } = useI18n();
-  const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -112,19 +111,13 @@ export function LoginForm() {
           className="stack"
           onSubmit={(event) => {
             event.preventDefault();
-            void submit(showDemo ? { username, password } : { email, password });
+            void submit({ username, password });
           }}
         >
           {showDemo ? <p className="kicker">{t("login.or")}</p> : null}
-          {showDemo ? (
-            <Field label={t("login.username")}>
-              <input className="field" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} />
-            </Field>
-          ) : (
-            <Field label={t("login.email")}>
-              <input className="field" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
-            </Field>
-          )}
+          <Field label={t("login.username")}>
+            <input className="field" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} />
+          </Field>
           <Field label={t("login.password")}>
             <input className="field" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
           </Field>
