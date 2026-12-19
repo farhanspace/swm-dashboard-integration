@@ -6,7 +6,7 @@ import { createApiKey, listApiKeys, revokeApiKey } from "@/lib/api-keys";
 
 export async function GET() {
   try {
-    await requireUser(["company", "admin"]);
+    await requireUser(["admin"]);
     return NextResponse.json({ keys: await listApiKeys() });
   } catch (error) {
     return jsonError(error);
@@ -15,7 +15,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireUser(["company", "admin"]);
+    const user = await requireUser(["admin"]);
     const body = z.object({ name: z.string().trim().min(2).max(80) }).parse(await request.json());
     const key = await createApiKey(body.name, user.id);
     return NextResponse.json({ key });
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    await requireUser(["company", "admin"]);
+    await requireUser(["admin"]);
     const id = new URL(request.url).searchParams.get("id") ?? "";
     if (!id) return NextResponse.json({ error: "VALIDATION" }, { status: 400 });
     return NextResponse.json(await revokeApiKey(id));

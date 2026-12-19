@@ -58,7 +58,7 @@ Clocking out closes the shift even if a step was skipped. Skipped steps stay vis
 - `GET /api/health` — public health check (database + Cloudflare R2/D1 flags)
 - `GET /api/v1/monitoring/profit?month=YYYY-MM` — client profit (laba rugi)
 - Auth: `Authorization: Bearer swm_…` or `X-API-Key: swm_…`
-- Company users create keys under **API keys**. Trial key: `swm_trial_monitoring_key_change_me_01`
+- Only admins can list, create or revoke keys under **API keys** (`/admin/api-keys`). The public trial key `swm_trial_monitoring_key_change_me_01` is for demo data only.
 
 ## Monitor (you watch clients)
 
