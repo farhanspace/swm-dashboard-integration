@@ -144,6 +144,7 @@ async function main() {
   await prisma.supplyContract.create({
     data: {
       hospitalId: sari.id,
+      month: todayJakarta().slice(0, 7),
       title: "Perjanjian pasokan gas medis",
       sourcePdf: "seed-contract.pdf",
       body: `Pihak perusahaan: SWM

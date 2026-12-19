@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api, ClientError } from "@/lib/client";
-import { formatTime } from "@/lib/dates";
+import { formatTime, isWorkDate, todayJakarta } from "@/lib/dates";
+import { ContractHeader } from "./ContractHeader";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 import { useI18n } from "./Providers";
 import { ErrorLine } from "./ui";
@@ -18,24 +19,29 @@ type Contract = {
 
 export function HospitalContract() {
   const { lang, t } = useI18n();
+  const [month, setMonth] = useState(() => todayJakarta().slice(0, 7));
   const pad = useRef<SignaturePadHandle>(null);
-  const [contract, setContract] = useState<Contract | null>(null);
-  const [missing, setMissing] = useState(false);
+  const [contract, setContract] = useState<Contract | null>();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [drawing, setDrawing] = useState(false);
-
-  async function load() {
-    const result = await api<{ contract: Contract | null }>("/api/contract");
-    setContract(result.contract);
-    setMissing(!result.contract?.sourceUrl);
-    setDrawing(!result.contract?.signedPdfUrl);
-  }
+  const validMonth = isWorkDate(`${month}-01`);
+  const path = `/api/contract?month=${encodeURIComponent(month)}`;
 
   useEffect(() => {
-    document.title = `${t("contract.title")} · SWM`;
-    void load().catch((err: unknown) => setError(err instanceof ClientError ? err.code : "SERVER"));
-  }, [t]);
+    if (!validMonth) return;
+    let active = true;
+    void api<{ contract: Contract | null }>(path)
+      .then((result) => { if (active) setContract(result.contract); })
+      .catch((err: unknown) => { if (active) setError(err instanceof ClientError ? err.code : "SERVER"); });
+    return () => { active = false; };
+  }, [path, validMonth]);
+
+  function changeMonth(value: string) {
+    if (value === month) return;
+    setContract(undefined);
+    setError(null);
+    setMonth(value);
+  }
 
   async function save() {
     const png = pad.current?.exportPng();
@@ -46,8 +52,11 @@ export function HospitalContract() {
     setPending(true);
     setError(null);
     try {
-      await api("/api/contract/sign", { method: "POST", body: JSON.stringify({ png }) });
-      await load();
+      const signed = await api<Pick<Contract, "signedAt" | "signedPdfUrl">>("/api/contract/sign", {
+        method: "POST",
+        body: JSON.stringify({ month, png }),
+      });
+      if (contract) setContract({ ...contract, signedAt: signed.signedAt, signedPdfUrl: signed.signedPdfUrl });
     } catch (err) {
       setError(err instanceof ClientError ? err.code : "SERVER");
     } finally {
@@ -59,9 +68,8 @@ export function HospitalContract() {
     setPending(true);
     setError(null);
     try {
-      await api("/api/contract/sign", { method: "DELETE" });
-      setDrawing(true);
-      await load();
+      await api(`/api/contract/sign?month=${month}`, { method: "DELETE" });
+      if (contract) setContract({ ...contract, signedAt: null, signedPdfUrl: null });
     } catch (err) {
       setError(err instanceof ClientError ? err.code : "SERVER");
     } finally {
@@ -69,22 +77,21 @@ export function HospitalContract() {
     }
   }
 
-  const shown = !drawing && contract?.signedPdfUrl ? contract.signedPdfUrl : contract?.sourceUrl;
+  const shown = contract?.signedPdfUrl || contract?.sourceUrl;
 
   return (
     <div className="stack">
-      <div>
-        <h1 style={{ fontSize: 32, letterSpacing: "-0.02em", fontWeight: 500 }}>{t("contract.title")}</h1>
-        <p className="muted">{t("contract.hospitalIntro")}</p>
-      </div>
+      <ContractHeader intro={t("contract.hospitalIntro")} month={month} pending={pending} onChange={changeMonth} />
       <ErrorLine code={error} />
-      {missing ? <p className="banner">{t("contract.empty")}</p> : null}
+      {!validMonth && <p role="status">{t("contract.chooseMonth")}</p>}
+      {validMonth && contract === undefined && !error && <p role="status">{t("contract.loading")}</p>}
+      {contract !== undefined && !contract?.sourceUrl && <p className="banner" role="status">{t("contract.empty")}</p>}
       {contract?.sourceUrl ? (
-        <article className="stack">
+        <article key={month} className="stack">
           <p className="kicker">{contract.hospitalName}</p>
           <h2 style={{ fontSize: 22, fontWeight: 500 }}>{contract.title}</h2>
           {shown ? <iframe className="pdf-frame" title={contract.title} src={shown} /> : null}
-          {contract.signedPdfUrl && !drawing ? (
+          {contract.signedPdfUrl ? (
             <div className="stack">
               <p className="muted">{t("contract.signed", { name: contract.signerName, when: formatTime(contract.signedAt, lang) })}</p>
               <p>

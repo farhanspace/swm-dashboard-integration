@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ClientError } from "@/lib/client";
-import { formatTime } from "@/lib/dates";
+import { formatTime, isWorkDate, todayJakarta } from "@/lib/dates";
+import { ContractHeader } from "./ContractHeader";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field } from "./ui";
 
@@ -16,35 +17,52 @@ type Contract = {
   sourceUrl: string | null;
   signedPdfUrl: string | null;
 };
+type CompanyContracts = { hospitals: Hospital[]; contracts: Contract[] };
 
 export function CompanyContract() {
   const { lang, t } = useI18n();
+  const [month, setMonth] = useState(() => todayJakarta().slice(0, 7));
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [hospitalId, setHospitalId] = useState("");
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [ready, setReady] = useState(false);
+  const validMonth = isWorkDate(`${month}-01`);
+  const path = `/api/contract?month=${encodeURIComponent(month)}`;
 
-  function apply(nextHospitals: Hospital[], nextContracts: Contract[], id = hospitalId) {
+  function apply({ hospitals: nextHospitals, contracts: nextContracts }: CompanyContracts) {
     setHospitals(nextHospitals);
     setContracts(nextContracts);
-    const chosen = id || nextHospitals[0]?.id || "";
+    const chosen = nextHospitals.some((row) => row.id === hospitalId) ? hospitalId : nextHospitals[0]?.id || "";
     setHospitalId(chosen);
     const contract = nextContracts.find((row) => row.hospitalId === chosen);
     setTitle(contract?.title ?? "");
     setFile(null);
+    setReady(true);
   }
 
   useEffect(() => {
-    document.title = `${t("contract.title")} · SWM`;
-    void api<{ hospitals: Hospital[]; contracts: Contract[] }>("/api/contract")
-      .then((result) => apply(result.hospitals, result.contracts))
-      .catch((err: unknown) => setError(err instanceof ClientError ? err.code : "SERVER"))
-      .finally(() => setReady(true));
-  }, [t]);
+    if (!validMonth) return;
+    let active = true;
+    void api<CompanyContracts>(path)
+      .then((result) => { if (active) apply(result); })
+      .catch((err: unknown) => { if (active) setError(err instanceof ClientError ? err.code : "SERVER"); });
+    return () => { active = false; };
+  }, [path, validMonth]);
+
+  function changeMonth(value: string) {
+    if (value === month) return;
+    setReady(false);
+    setContracts([]);
+    setFile(null);
+    setTitle("");
+    setError(null);
+    setMonth(value);
+  }
 
   const current = contracts.find((row) => row.hospitalId === hospitalId) ?? null;
 
@@ -67,11 +85,12 @@ export function CompanyContract() {
     try {
       const form = new FormData();
       form.set("hospitalId", hospitalId);
+      form.set("month", month);
       form.set("title", title.trim());
       if (file) form.set("file", file);
       await api("/api/contract/pdf", { method: "POST", body: form });
-      const result = await api<{ hospitals: Hospital[]; contracts: Contract[] }>("/api/contract");
-      apply(result.hospitals, result.contracts, hospitalId);
+      apply(await api<CompanyContracts>(path));
+      if (fileInput.current) fileInput.current.value = "";
     } catch (err) {
       setError(err instanceof ClientError ? err.code : "SERVER");
     } finally {
@@ -83,16 +102,15 @@ export function CompanyContract() {
 
   return (
     <div className="stack">
-      <div>
-        <h1 style={{ fontSize: 32, letterSpacing: "-0.02em", fontWeight: 500 }}>{t("contract.title")}</h1>
-        <p className="muted">{t("contract.companyIntro")}</p>
-      </div>
+      <ContractHeader intro={t("contract.companyIntro")} month={month} pending={pending} onChange={changeMonth} />
       <ErrorLine code={error} />
-      {ready && hospitals.length === 0 ? <p className="banner">{t("contract.empty")}</p> : null}
-      {hospitals.length > 0 ? (
+      {!validMonth && <p role="status">{t("contract.chooseMonth")}</p>}
+      {validMonth && !ready && !error && <p role="status">{t("contract.loading")}</p>}
+      {ready && hospitals.length === 0 ? <p className="banner">{t("contract.noHospitals")}</p> : null}
+      {ready && hospitals.length > 0 ? (
         <form className="stack" onSubmit={(event) => void save(event)}>
           <Field label={t("contract.hospital")}>
-            <select className="field" value={hospitalId} onChange={(event) => choose(event.target.value)}>
+            <select className="field" disabled={pending} value={hospitalId} onChange={(event) => choose(event.target.value)}>
               {hospitals.map((row) => (
                 <option key={row.id} value={row.id}>
                   {row.hospitalName} · {row.name}
@@ -100,13 +118,17 @@ export function CompanyContract() {
               ))}
             </select>
           </Field>
-          <Field label={t("contract.title")}>
-            <input className="field" required value={title} onChange={(event) => setTitle(event.target.value)} />
+          {!current?.sourceUrl && <p className="muted" role="status">{t("contract.empty")}</p>}
+          <Field label={t("contract.documentTitle")}>
+            <input className="field" disabled={pending} required value={title} onChange={(event) => setTitle(event.target.value)} />
           </Field>
           <Field label={t("contract.pdfFile")} hint={current?.signedPdfUrl ? t("contract.replaceClears") : undefined}>
             <input
+              key={hospitalId}
+              ref={fileInput}
               className="field"
               type="file"
+              disabled={pending}
               accept="application/pdf,.pdf"
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
             />

@@ -125,6 +125,7 @@ CREATE TABLE "MachineReport" (
 CREATE TABLE "SupplyContract" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "hospitalId" TEXT NOT NULL,
+    "month" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "body" TEXT NOT NULL,
     "signatureFile" TEXT,
@@ -271,7 +272,10 @@ CREATE INDEX "FillReport_workDate_idx" ON "FillReport"("workDate");
 CREATE INDEX "MachineReport_workDate_idx" ON "MachineReport"("workDate");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "SupplyContract_hospitalId_key" ON "SupplyContract"("hospitalId");
+CREATE INDEX "SupplyContract_month_idx" ON "SupplyContract"("month");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "SupplyContract_hospitalId_month_key" ON "SupplyContract"("hospitalId", "month");
 
 -- CreateIndex
 CREATE INDEX "LoginAttempt_bucket_createdAt_idx" ON "LoginAttempt"("bucket", "createdAt");

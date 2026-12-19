@@ -4,10 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
+import { contractKey, contractMonth } from "@/lib/contract-month";
+import { todayJakarta } from "@/lib/dates";
 import { removeUpload } from "@/lib/uploads";
 
 function toDto(row: {
   hospitalId: string;
+  month: string;
   title: string;
   body: string;
   signatureFile: string | null;
@@ -18,6 +21,7 @@ function toDto(row: {
 }) {
   return {
     hospitalId: row.hospitalId,
+    month: row.month,
     hospitalName: row.hospital.hospitalName || row.hospital.name,
     signerName: row.hospital.name,
     title: row.title,
@@ -29,24 +33,26 @@ function toDto(row: {
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const user = await requireUser(["hospital_management", "company", "admin"]);
+    const month = contractMonth.parse(new URL(request.url).searchParams.get("month") ?? todayJakarta().slice(0, 7));
     if (user.role === "hospital_management") {
       const row = await prisma.supplyContract.findUnique({
-        where: { hospitalId: user.id },
+        where: contractKey(user.id, month),
         include: { hospital: true },
       });
-      return NextResponse.json({ contract: row ? toDto(row) : null });
+      return NextResponse.json({ month, contract: row ? toDto(row) : null });
     }
     const [hospitals, contracts] = await Promise.all([
       prisma.user.findMany({
         where: { role: "hospital_management", active: true },
         orderBy: { name: "asc" },
       }),
-      prisma.supplyContract.findMany({ include: { hospital: true }, orderBy: { updatedAt: "desc" } }),
+      prisma.supplyContract.findMany({ where: { month }, include: { hospital: true }, orderBy: { updatedAt: "desc" } }),
     ]);
     return NextResponse.json({
+      month,
       hospitals: hospitals.map((row) => ({
         id: row.id,
         name: row.name,
@@ -61,23 +67,23 @@ export async function GET() {
 
 const writeSchema = z.object({
   hospitalId: z.string().min(1),
+  month: contractMonth,
   title: z.string().trim().min(1).max(160),
   body: z.string().trim().min(1).max(12000),
 });
 
 export async function PUT(request: Request) {
   try {
-    const user = await requireUser(["company", "admin"]);
+    await requireUser(["company", "admin"]);
     const body = writeSchema.parse(await request.json());
     const hospital = await prisma.user.findUnique({ where: { id: body.hospitalId } });
     if (!hospital || hospital.role !== "hospital_management") throw new ApiError(404, "NOT_FOUND");
-    const existing = await prisma.supplyContract.findUnique({ where: { hospitalId: hospital.id } });
+    const where = contractKey(hospital.id, body.month);
+    const existing = await prisma.supplyContract.findUnique({ where });
     const textChanged = !existing || existing.title !== body.title || existing.body !== body.body;
-    if (textChanged && existing?.signatureFile) await removeUpload(existing.signatureFile);
-    if (textChanged && existing?.signedPdf) await removeUpload(existing.signedPdf);
     const row = await prisma.supplyContract.upsert({
-      where: { hospitalId: hospital.id },
-      create: { hospitalId: hospital.id, title: body.title, body: body.body },
+      where,
+      create: body,
       update: {
         title: body.title,
         body: body.body,
@@ -85,6 +91,8 @@ export async function PUT(request: Request) {
       },
       include: { hospital: true },
     });
+    if (textChanged && existing?.signatureFile) await removeUpload(existing.signatureFile);
+    if (textChanged && existing?.signedPdf) await removeUpload(existing.signedPdf);
     return NextResponse.json({ contract: toDto(row), clearedSignature: textChanged && Boolean(existing?.signatureFile) });
   } catch (error) {
     return jsonError(error);

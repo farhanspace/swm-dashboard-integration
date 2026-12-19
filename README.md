@@ -11,7 +11,7 @@ The interface is light by default, with a dark theme and Indonesian / English. T
 - Session cookie signed with `jose`
 - Photo files stored in `storage/uploads` and served only to signed-in users
 
-SQLite is the local default. The same schema is in `prisma/migrations/20261210000000_init/migration.sql`. To use PostgreSQL, change `provider` in `prisma/schema.prisma` to `postgresql`, set `DATABASE_URL`, then run `npx prisma db push` and `npx prisma db seed`.
+SQLite is the local default. The current schema is in `prisma/schema.prisma`. To use PostgreSQL, change `provider` in `prisma/schema.prisma` to `postgresql`, set `DATABASE_URL`, then run `npx prisma db push` and `npx prisma db seed`.
 
 ## Setup
 
@@ -47,6 +47,14 @@ The seed builds three days relative to today in Asia/Jakarta: a completed day tw
 
 Company and admin users can preview reports in a new tab. **Preview PDF** opens the filling report in the browser's PDF viewer. **Preview Excel** shows the filling or machine report as a table using the selected dates and language. Choose **Download Excel** in that tab to save the `.xlsx` file.
 
+## Monthly supply contracts
+
+Choose **Contract month** in the company or hospital contract page. Each hospital account has one contract per calendar month. Sending a replacement PDF or redrawing a signature affects only that month. The default is the current month in Jakarta.
+
+`GET /api/contract?month=YYYY-MM` reads one period. Send `month` in the JSON body for contract edits and signatures, in the form data for PDF uploads, and in the query string when clearing a signature. Writes require an explicit month.
+
+For an existing local `prisma/dev.db` with single contracts, stop the development server and run `node prisma/upgrade-contracts.mjs` (Node 22.13+), then `npx prisma generate` and `npm run dev`. **Do not reseed an existing database.** The upgrade keeps the documents and signatures and assigns the signing month, or the last edit month for unsigned contracts, in Jakarta time. For an existing D1 database, apply `prisma/monthly-contracts.sql` once as a transaction before deploying. Fresh databases use the current schema directly.
+
 ## Day sequence
 
 Shift 1: clock in, machine condition before startup, repeatable 3-cylinder batches, shift filling summary, clock out.
@@ -80,6 +88,7 @@ Local development still uses SQLite. Production on Cloudflare uses the `DB` D1 b
 
 - `npm run dev` — local app with SQLite; use `npm run preview` for the Workers runtime with local D1
 - `node --test tests/local-login.test.mjs tests/report-preview.test.mjs` — check demo login, report previews and downloads against the seeded dev server on localhost:3000
+- `node --test tests/monthly-contracts.test.mjs` — test contract migration, upload and signing against isolated SQLite databases
 - `npm run db:setup` — create the database and seed it
 - `npm run db:reset` — wipe the local database and seed again
 - `npm run typecheck` — TypeScript check
