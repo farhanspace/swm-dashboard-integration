@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
-import { ApiError } from "@/lib/errors";
-import { isWorkDate } from "@/lib/dates";
+import { parseDateRange } from "@/lib/date-range";
 import { buildOperationsPdf, type RecapRow } from "@/lib/operations-pdf";
 
 export const runtime = "nodejs";
@@ -12,12 +11,6 @@ const MONTHS = {
   id: ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"],
   en: ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"],
 };
-
-function daySpan(from: string, to: string) {
-  const start = Date.parse(`${from}T00:00:00Z`);
-  const end = Date.parse(`${to}T00:00:00Z`);
-  return Math.round((end - start) / 86_400_000);
-}
 
 function jakartaStamp(value: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -38,10 +31,8 @@ export async function GET(request: Request) {
   try {
     await requireUser(["company", "admin"]);
     const url = new URL(request.url);
-    const from = url.searchParams.get("from") ?? "";
-    const to = url.searchParams.get("to") ?? "";
+    const { from, to } = parseDateRange(url.searchParams.get("from"), url.searchParams.get("to"), "pdf");
     const lang = url.searchParams.get("lang") === "en" ? "en" : "id";
-    if (!isWorkDate(from) || !isWorkDate(to) || from > to || daySpan(from, to) > 62) throw new ApiError(400, "DATE_RANGE");
 
     const [reports, hospital] = await Promise.all([
       prisma.fillReport.findMany({
@@ -90,7 +81,8 @@ export async function GET(request: Request) {
     return new NextResponse(new Uint8Array(bytes), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="rekap-pengisian-${from}-${to}.pdf"`,
+        "Content-Disposition": `inline; filename="rekap-pengisian-${from}-${to}.pdf"`,
+        "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });

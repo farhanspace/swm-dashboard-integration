@@ -5,6 +5,7 @@ import { api, ClientError } from "@/lib/client";
 import { todayJakarta } from "@/lib/dates";
 import { HP180_KITS, kitAt, serviceMark, serviceStatus } from "@/lib/hp180";
 import { nextSort, sortRows, type SortDir } from "@/lib/sort-rows";
+import { ReportExports } from "./ReportExports";
 import { SortableTh } from "./SortableTh";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field, StatusMark } from "./ui";
@@ -29,7 +30,7 @@ type Row = Report & {
 type SortKey = "workDate" | "operatorName" | "compressorHours" | "fillerHours" | "serviceMark" | "kit" | "remaining" | "notes";
 
 export function CompanyMachines() {
-  const { lang, t } = useI18n();
+  const { t } = useI18n();
   const today = todayJakarta();
   const [from, setFrom] = useState(`${today.slice(0, 7)}-01`);
   const [to, setTo] = useState(today);
@@ -89,9 +90,6 @@ export function CompanyMachines() {
     setSortDir(next.dir);
   }
 
-  const rangeOk = Boolean(from && to && from <= to);
-  const query = `from=${from}&to=${to}&lang=${lang}`;
-
   return (
     <div className="stack">
       <div>
@@ -128,9 +126,7 @@ export function CompanyMachines() {
         <Field label={t("ops.to")}>
           <input className="field" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
         </Field>
-        <a className="btn btn-primary" href={rangeOk ? `/api/machines/xlsx?${query}` : undefined} aria-disabled={!rangeOk} style={{ alignSelf: "end", pointerEvents: rangeOk ? undefined : "none", opacity: rangeOk ? 1 : 0.5 }}>
-          {t("ops.exportXlsx")}
-        </a>
+        <ReportExports report="machines" from={from} to={to} />
       </div>
       <ErrorLine code={error} />
       <div className="table-wrap" style={{ opacity: loading ? 0.72 : 1 }}>

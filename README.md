@@ -45,6 +45,8 @@ The seed builds three days relative to today in Asia/Jakarta: a completed day tw
 - **Company** can read attendance, machine checks, batches, summaries, and verification status for any date, then export CSV or print.
 - **Admin** creates accounts, assigns `operator`, `hospital_management`, `company`, or `admin`, sets shift and station, and deactivates accounts. An admin cannot deactivate themselves, and the last active admin cannot be removed.
 
+Company and admin users can preview reports in a new tab. **Preview PDF** opens the filling report in the browser's PDF viewer. **Preview Excel** shows the filling or machine report as a table using the selected dates and language. Choose **Download Excel** in that tab to save the `.xlsx` file.
+
 ## Day sequence
 
 Shift 1: clock in, machine condition before startup, repeatable 3-cylinder batches, shift filling summary, clock out.
@@ -77,7 +79,7 @@ Local development still uses SQLite. Production on Cloudflare uses the `DB` D1 b
 ## Scripts
 
 - `npm run dev` — local app with SQLite; use `npm run preview` for the Workers runtime with local D1
-- `node --test tests/local-login.test.mjs` — check demo login against the seeded dev server on localhost:3000
+- `node --test tests/local-login.test.mjs tests/report-preview.test.mjs` — check demo login, report previews and downloads against the seeded dev server on localhost:3000
 - `npm run db:setup` — create the database and seed it
 - `npm run db:reset` — wipe the local database and seed again
 - `npm run typecheck` — TypeScript check
