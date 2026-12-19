@@ -7,7 +7,7 @@ import { ROLE_LABEL } from "@/lib/labels";
 import { ROLES, type PublicUser, type Role } from "@/lib/types";
 import { useI18n } from "./Providers";
 import { useSession } from "./Shell";
-import { ErrorLine, Field, StatusMark } from "./ui";
+import { ErrorLine, Field, PasswordInput, StatusMark } from "./ui";
 
 type Draft = {
   id: string | null;
@@ -154,8 +154,8 @@ export function CompanyUsersDesk() {
             <Field label={t("users.username")}>
               <input className="field mono" required minLength={3} value={draft.username} onChange={(event) => setDraft({ ...draft, username: event.target.value })} />
             </Field>
-            <Field label={t("admin.password")} hint={draft.id ? t("users.passwordHint") : t("users.passwordNew")}>
-              <input className="field" type="password" autoComplete="new-password" minLength={draft.id ? undefined : 10} required={!draft.id} value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} />
+            <Field label={t("admin.password")} hint={draft.id ? t("users.passwordHint") : undefined}>
+              <PasswordInput autoComplete="new-password" required={!draft.id} value={draft.password} onChange={(password) => setDraft({ ...draft, password })} />
             </Field>
             <Field label={t("admin.role")}>
               <select className="field" value={draft.role} onChange={(event) => setDraft({ ...draft, role: event.target.value as Role })}>

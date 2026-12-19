@@ -7,7 +7,7 @@ import { ROLE_LABEL } from "@/lib/labels";
 import { ROLES, type PublicUser, type Role } from "@/lib/types";
 import { useI18n } from "./Providers";
 import { useSession } from "./Shell";
-import { ErrorLine, Field, StatusMark } from "./ui";
+import { ErrorLine, Field, PasswordInput, StatusMark } from "./ui";
 
 type Draft = {
   id: string | null;
@@ -195,8 +195,8 @@ export function AdminDesk() {
             <Field label={t("admin.email")}>
               <input className="field" type="email" value={draft.email} required onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
             </Field>
-            <Field label={t("admin.password")} hint={draft.id ? t("admin.passwordOptional") : t("admin.passwordHint")}>
-              <input className="field" type="password" autoComplete="new-password" value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} />
+            <Field label={t("admin.password")} hint={draft.id ? t("admin.passwordOptional") : undefined}>
+              <PasswordInput autoComplete="new-password" required={!draft.id} value={draft.password} onChange={(password) => setDraft({ ...draft, password })} />
             </Field>
             <Field label={t("admin.role")}>
               <select className="field" value={draft.role} onChange={(event) => setDraft({ ...draft, role: event.target.value as Role })}>

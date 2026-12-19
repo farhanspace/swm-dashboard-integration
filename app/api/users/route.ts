@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     }
     if (error instanceof z.ZodError) {
       const custom = error.issues.find((issue) =>
-        ["SHIFT_REQUIRED", "HOSPITAL_REQUIRED", "PASSWORD_SHORT", "PASSWORD_WEAK"].includes(issue.message),
+        ["SHIFT_REQUIRED", "HOSPITAL_REQUIRED", "PASSWORD_REQUIRED", "PASSWORD_LONG"].includes(issue.message),
       );
       if (custom) return NextResponse.json({ error: custom.message }, { status: 400 });
     }

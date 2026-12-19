@@ -14,7 +14,7 @@ async function main() {
 
   const issue = passwordIssue(password);
   if (issue || !email.includes("@")) {
-    console.error("Set BOOTSTRAP_ADMIN_EMAIL and a BOOTSTRAP_ADMIN_PASSWORD of at least 10 characters with letters and numbers.");
+    console.error("Set BOOTSTRAP_ADMIN_EMAIL and a non-empty BOOTSTRAP_ADMIN_PASSWORD.");
     process.exitCode = 1;
     return;
   }

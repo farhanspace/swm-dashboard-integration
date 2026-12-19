@@ -5,7 +5,7 @@ import { api, ClientError } from "@/lib/client";
 import { DEMO_ACCOUNTS, type DemoAccount } from "@/lib/demo";
 import { errorKey } from "@/lib/i18n";
 import { homeFor, type PublicUser } from "@/lib/types";
-import { Brand, Field, LocaleTools } from "./ui";
+import { Brand, Field, LocaleTools, PasswordInput } from "./ui";
 import { useI18n } from "./Providers";
 
 export function LoginForm() {
@@ -119,7 +119,7 @@ export function LoginForm() {
             <input className="field" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} />
           </Field>
           <Field label={t("login.password")}>
-            <input className="field" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+            <PasswordInput autoComplete="current-password" required value={password} onChange={setPassword} />
           </Field>
           <button className="btn btn-primary" type="submit" disabled={pending}>
             {pending ? t("action.saving") : t("action.signIn")}

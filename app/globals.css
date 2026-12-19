@@ -220,6 +220,22 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 }
 textarea.field { min-height: 96px; resize: vertical; }
 .field[aria-invalid="true"] { border-color: var(--danger); }
+.password-field { position: relative; display: block; }
+.password-field .field { padding-right: 48px; }
+.password-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.password-toggle:hover { color: var(--ink); }
 .field-block { display: flex; flex-direction: column; gap: 6px; }
 .field-label { font-size: 13px; font-weight: 500; }
 .field-hint, .field-error { font-size: 13px; }
