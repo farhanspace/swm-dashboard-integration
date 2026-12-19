@@ -2,6 +2,7 @@ import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } fro
 import { prisma } from "./prisma";
 import { buildReport, monthEnd, type LedgerRow } from "./finance";
 import { todayJakarta } from "./dates";
+import { r2Binding } from "./r2";
 
 function r2Client() {
   const accessKeyId = process.env.R2_ACCESS_KEY_ID || "";
@@ -23,7 +24,7 @@ function r2Client() {
 }
 
 export function cloudDataConfigured() {
-  return r2Client() !== null || d1Configured();
+  return r2Binding() !== null || r2Client() !== null || d1Configured();
 }
 
 export function d1Configured() {
@@ -31,13 +32,19 @@ export function d1Configured() {
 }
 
 async function putR2Json(key: string, value: unknown) {
+  const body = JSON.stringify(value);
+  const bound = r2Binding();
+  if (bound) {
+    await bound.put(key, body, { httpMetadata: { contentType: "application/json; charset=utf-8" } });
+    return true;
+  }
   const store = r2Client();
   if (!store) return false;
   await store.client.send(
     new PutObjectCommand({
       Bucket: store.bucket,
       Key: key,
-      Body: Buffer.from(JSON.stringify(value), "utf8"),
+      Body: Buffer.from(body, "utf8"),
       ContentType: "application/json; charset=utf-8",
     }),
   );
@@ -45,6 +52,16 @@ async function putR2Json(key: string, value: unknown) {
 }
 
 async function getR2Json<T>(key: string): Promise<T | null> {
+  const bound = r2Binding();
+  if (bound) {
+    try {
+      const object = await bound.get(key);
+      if (!object) return null;
+      return JSON.parse(await object.text()) as T;
+    } catch {
+      return null;
+    }
+  }
   const store = r2Client();
   if (!store) return null;
   try {
@@ -184,12 +201,17 @@ export async function readCloudProfit(month: string) {
 
 export async function cloudHealth() {
   return {
-    r2: Boolean(r2Client()),
+    r2: Boolean(r2Binding() || r2Client()),
     d1: d1Configured(),
   };
 }
 
 export async function deleteCloudObject(key: string) {
+  const bound = r2Binding();
+  if (bound) {
+    await bound.delete(key).catch(() => undefined);
+    return;
+  }
   const store = r2Client();
   if (!store) return;
   await store.client.send(new DeleteObjectCommand({ Bucket: store.bucket, Key: key })).catch(() => undefined);

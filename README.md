@@ -78,11 +78,13 @@ Ledger snapshots sync to Cloudflare R2 when R2 is configured. Optional D1: `CF_A
 
 ## Cloudflare
 
-The live trial is on Cloudflare Workers with D1 and R2:
+The live Worker is on the current Cloudflare account:
 
-https://swm-fill-log.swm-fill-log.workers.dev
+https://swm-fill-log.ecomiraicode.workers.dev
 
-Local development still uses SQLite. Production on Cloudflare uses the `DB` D1 binding. Photos stay in the `swm-photos` R2 bucket. Apply `cloudflare/app-schema.sql` once on a new D1 database, then `npm run deploy`.
+It uses D1 for the app database and the `PHOTOS` R2 binding for files. Local development still uses SQLite and disk uploads.
+
+On a new Cloudflare account, create the D1 database and `swm-photos` bucket, put their IDs in `wrangler.jsonc`, apply `cloudflare/app-schema.sql` once, then `npm run deploy`.
 
 ## Scripts
 
