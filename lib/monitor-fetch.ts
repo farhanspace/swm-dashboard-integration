@@ -13,9 +13,14 @@ export type ProfitPayload = {
   month: string;
   from: string;
   to: string;
-  source?: string;
+  source?: "database" | "r2" | "d1" | "none";
   currency?: string;
   income: { revenue: number; cogs: number; expense: number; profit: number };
+  schemaVersion?: number;
+  status?: "final" | "provisional" | "not_reported";
+  period?: string;
+  generatedAt?: string;
+  closedThrough?: string | null;
 };
 
 function normalizeBase(baseUrl: string) {

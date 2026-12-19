@@ -1,11 +1,34 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE, readSession } from "./lib/token";
+import { checkGate } from "./lib/gate";
 
-const PUBLIC = new Set(["/login", "/api/auth/login", "/api/auth/logout", "/api/auth/clear", "/api/health", "/icon", "/icon.svg", "/favicon.ico"]);
+const PUBLIC = new Set(["/login", "/blocked", "/api/auth/login", "/api/auth/logout", "/api/auth/clear", "/api/health", "/icon", "/icon.svg", "/favicon.ico"]);
+
+function looksLikeStaticFile(pathname: string) {
+  const lastSegment = pathname.slice(pathname.lastIndexOf("/") + 1);
+  return lastSegment.includes(".");
+}
+
+function gateApplies(request: NextRequest) {
+  if (request.method !== "GET") return false;
+  const { pathname } = request.nextUrl;
+  if (pathname.startsWith("/api") || pathname.startsWith("/_next")) return false;
+  if (pathname.startsWith("/icon") || pathname.startsWith("/favicon")) return false;
+  if (pathname === "/blocked") return false;
+  return !looksLikeStaticFile(pathname);
+}
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (gateApplies(request)) {
+    const gate = await checkGate();
+    if (gate.blocked) {
+      return NextResponse.rewrite(new URL("/blocked", request.url));
+    }
+  }
+
   if (pathname.startsWith("/_next")) return NextResponse.next();
   if (PUBLIC.has(pathname)) return NextResponse.next();
   // External monitoring clients authenticate with an API key inside the route.
