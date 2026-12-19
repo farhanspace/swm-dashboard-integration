@@ -76,7 +76,8 @@ Local development still uses SQLite. Production on Cloudflare uses the `DB` D1 b
 
 ## Scripts
 
-- `npm run dev` — local app
+- `npm run dev` — local app with SQLite; use `npm run preview` for the Workers runtime with local D1
+- `node --test tests/local-login.test.mjs` — check demo login against the seeded dev server on localhost:3000
 - `npm run db:setup` — create the database and seed it
 - `npm run db:reset` — wipe the local database and seed again
 - `npm run typecheck` — TypeScript check
