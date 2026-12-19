@@ -3,6 +3,7 @@ import path from "path";
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { prisma } from "./prisma";
 import { ApiError } from "./errors";
+import { r2Binding } from "./r2";
 
 const SAFE_NAME = /^[a-zA-Z0-9._-]+$/;
 
@@ -66,7 +67,7 @@ function objectStore(): ObjectStore | null {
 }
 
 export function objectStorageConfigured() {
-  return objectStore() !== null;
+  return r2Binding() !== null || objectStore() !== null;
 }
 
 let remote: S3Client | null = null;
@@ -121,7 +122,10 @@ export function findUpload(name: string) {
 
 export async function existsUpload(name: string) {
   if (!SAFE_NAME.test(name)) return false;
-  if (objectStorageConfigured()) {
+  const bound = r2Binding();
+  if (bound) {
+    if (await bound.head(name)) return true;
+  } else if (objectStore()) {
     try {
       await s3().send(new HeadObjectCommand({ Bucket: bucket(), Key: name }));
       return true;
@@ -134,7 +138,11 @@ export async function existsUpload(name: string) {
 
 export async function readUpload(name: string) {
   if (!SAFE_NAME.test(name)) return null;
-  if (objectStorageConfigured()) {
+  const bound = r2Binding();
+  if (bound) {
+    const object = await bound.get(name);
+    if (object) return Buffer.from(await object.arrayBuffer());
+  } else if (objectStore()) {
     try {
       const result = await s3().send(new GetObjectCommand({ Bucket: bucket(), Key: name }));
       if (result.Body) return Buffer.from(await result.Body.transformToByteArray());
@@ -149,7 +157,10 @@ export async function readUpload(name: string) {
 
 export async function writeUpload(name: string, bytes: Buffer, ownerId: string) {
   if (!SAFE_NAME.test(name)) throw new ApiError(400, "VALIDATION");
-  if (objectStorageConfigured()) {
+  const bound = r2Binding();
+  if (bound) {
+    await bound.put(name, bytes, { httpMetadata: { contentType: contentType(name) } });
+  } else if (objectStore()) {
     await s3().send(new PutObjectCommand({ Bucket: bucket(), Key: name, Body: bytes, ContentType: contentType(name) }));
   } else if (process.env.NODE_ENV === "production") {
     throw new ApiError(503, "STORAGE_UNAVAILABLE");
@@ -168,7 +179,10 @@ export async function writeUpload(name: string, bytes: Buffer, ownerId: string) 
 
 export async function removeUpload(name: string) {
   if (!SAFE_NAME.test(name)) return;
-  if (objectStorageConfigured()) {
+  const bound = r2Binding();
+  if (bound) {
+    await bound.delete(name).catch(() => undefined);
+  } else if (objectStore()) {
     await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: name })).catch(() => undefined);
   }
   const full = findUpload(name);

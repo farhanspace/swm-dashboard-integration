@@ -18,12 +18,18 @@
     {
       "binding": "DB",
       "database_name": "swm-fill-log",
-      "database_id": "1605f046-4e2a-4bce-82e6-9dab5e83cfe3"
+      "database_id": "823e1157-28d6-4022-9905-0240050af5cf"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PHOTOS",
+      "bucket_name": "swm-photos"
     }
   ],
   "vars": {
     "NEXT_PUBLIC_DEMO_LOGIN": "true",
-    "R2_ACCOUNT_ID": "cf21e090ef3612ec26dfa85432f86a99",
+    "R2_ACCOUNT_ID": "13f1c4494141d68a49f23febae102e28",
     "R2_BUCKET": "swm-photos"
   }
 }
