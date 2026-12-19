@@ -106,7 +106,7 @@ Ledger snapshots sync to Cloudflare R2 when R2 is configured. Optional D1: `CF_A
 
 The live Worker is on the current Cloudflare account:
 
-https://swm-fill-log.swm-fill-log.workers.dev
+https://swm-fill-log.ecomiraicode.workers.dev
 
 It uses D1 for the app database and the `PHOTOS` R2 binding for files. Local development still uses SQLite and disk uploads.
 

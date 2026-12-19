@@ -1,7 +1,7 @@
 name: Deploy Cloudflare Worker
 
 # Builds the Next.js app with OpenNext and deploys it to Cloudflare Workers
-# (worker "swm-fill-log": https://swm-fill-log.swm-fill-log.workers.dev).
+# (worker "swm-fill-log": https://swm-fill-log.ecomiraicode.workers.dev).
 #
 # Required repository secret (Settings -> Secrets and variables -> Actions):
 #   CLOUDFLARE_API_TOKEN - Cloudflare API token with "Edit Cloudflare Workers"
@@ -65,4 +65,4 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       - name: Smoke test
-        run: curl -fsS --retry 5 --retry-delay 5 https://swm-fill-log.swm-fill-log.workers.dev/api/health
+        run: curl -fsS --retry 5 --retry-delay 5 https://swm-fill-log.ecomiraicode.workers.dev/api/health
