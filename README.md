@@ -102,9 +102,18 @@ Sign in as trial user **monitor** / password `1234`. Open **Monitor clients**, a
 
 Ledger snapshots sync to Cloudflare R2 when R2 is configured. Optional D1: `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID` + `cloudflare/d1-schema.sql`.
 
+## Cloudflare
+
+The live trial is on Cloudflare Workers with D1 and R2:
+
+https://swm-fill-log.swm-fill-log.workers.dev
+
+Local development still uses SQLite. Production on Cloudflare uses the `DB` D1 binding. Photos stay in the `swm-photos` R2 bucket. Apply `cloudflare/app-schema.sql` once on a new D1 database, then `npm run deploy`.
+
 ## Scripts
 
 - `npm run dev` — local app
 - `npm run db:setup` — create the database and seed it
 - `npm run db:reset` — wipe the local database and seed again
 - `npm run typecheck` — TypeScript check
+- `npm run deploy` — build and publish to Cloudflare Workers

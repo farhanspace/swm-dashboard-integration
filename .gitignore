@@ -6,6 +6,9 @@ dist
 *.tsbuildinfo
 .env
 .wrangler
+.open-next
+.dev.vars
+cloudflare/local-data.sql
 prisma/dev.db
 prisma/dev.db-journal
 storage/uploads/*
