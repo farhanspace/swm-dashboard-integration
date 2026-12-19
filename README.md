@@ -84,6 +84,8 @@ https://swm-fill-log.ecomiraicode.workers.dev
 
 It uses D1 for the app database and the `PHOTOS` R2 binding for files. Local development still uses SQLite and disk uploads.
 
+The live login page asks for email and password. Trial account buttons stay off while `NEXT_PUBLIC_DEMO_LOGIN` is `"false"` in `wrangler.jsonc`. `npm run deploy` builds with that same value.
+
 On a new Cloudflare account, create the D1 database and `swm-photos` bucket, put their IDs in `wrangler.jsonc`, apply `cloudflare/app-schema.sql` once, then `npm run deploy`.
 
 ## Scripts
@@ -94,4 +96,4 @@ On a new Cloudflare account, create the D1 database and `swm-photos` bucket, put
 - `npm run db:setup` — create the database and seed it
 - `npm run db:reset` — wipe the local database and seed again
 - `npm run typecheck` — TypeScript check
-- `npm run deploy` — build and publish to Cloudflare Workers
+- `npm run deploy` — build and publish to Cloudflare Workers, using the trial-login value in `wrangler.jsonc`
