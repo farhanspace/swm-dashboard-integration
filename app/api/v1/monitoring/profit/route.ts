@@ -8,19 +8,21 @@ import { readCloudProfit, syncNumericDataToCloudflare } from "@/lib/cloud-data";
 
 export const runtime = "nodejs";
 
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+const ZERO_INCOME = { revenue: 0, cogs: 0, expense: 0, profit: 0 };
+
 export async function GET(request: Request) {
   try {
     await requireApiKey(request);
     const url = new URL(request.url);
     const monthParam = url.searchParams.get("month") ?? todayJakarta().slice(0, 7);
-    if (!/^\d{4}-\d{2}$/.test(monthParam)) {
+    if (!MONTH_PATTERN.test(monthParam)) {
       return NextResponse.json({ error: "VALIDATION" }, { status: 400 });
     }
     const from = `${monthParam}-01`;
     const to = monthEnd(monthParam);
 
     const lines = await prisma.ledgerLine.findMany({
-      where: { workDate: { lte: to } },
       orderBy: [{ workDate: "asc" }, { createdAt: "asc" }],
     });
     const rows: LedgerRow[] = lines.map((line) => ({
@@ -31,26 +33,49 @@ export async function GET(request: Request) {
       pairId: line.pairId,
       memo: line.memo,
     }));
+    const close = await prisma.bookClose.findUnique({ where: { id: "books" } });
+    const closedThrough = close?.closedThrough ?? null;
 
-    let source: "database" | "r2" | "d1" = "database";
-    let income = buildReport(rows, from, to).income;
+    let status: "final" | "provisional" | "not_reported";
+    let source: "database" | "r2" | "d1" | "none";
+    let income = ZERO_INCOME;
 
-    if (rows.length === 0) {
+    const inMonth = rows.some((row) => row.workDate >= from && row.workDate <= to);
+    if (inMonth) {
+      income = buildReport(rows, from, to).income;
+      source = "database";
+      status = closedThrough && closedThrough >= to ? "final" : "provisional";
+    } else if (rows.length > 0) {
+      // The ledger has data, just not for this month: do not fall back to a cloud snapshot.
+      source = "none";
+      status = "not_reported";
+    } else {
       const cloud = await readCloudProfit(monthParam);
       if (cloud) {
-        source = cloud.source;
         income = cloud.income;
+        source = cloud.source;
+        status = cloud.closedThrough && cloud.closedThrough >= to ? "final" : "provisional";
+      } else {
+        source = "none";
+        status = "not_reported";
       }
-    } else {
+    }
+
+    if (rows.length > 0) {
       void syncNumericDataToCloudflare().catch(() => undefined);
     }
 
     return NextResponse.json({
+      schemaVersion: 1,
+      status,
       month: monthParam,
+      period: monthParam,
       from,
       to,
       source,
       currency: "IDR",
+      generatedAt: new Date().toISOString(),
+      closedThrough,
       income,
     });
   } catch (error) {

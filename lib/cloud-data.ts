@@ -137,6 +137,7 @@ export async function syncNumericDataToCloudflare() {
     month,
     from: report.from,
     to: report.to,
+    closedThrough,
     income: report.income,
     updatedAt: new Date().toISOString(),
   };
@@ -170,10 +171,13 @@ export async function readCloudProfit(month: string) {
     month: string;
     from: string;
     to: string;
+    closedThrough?: string | null;
     income: { revenue: number; cogs: number; expense: number; profit: number };
     updatedAt: string;
   }>(`data/profit/${month}.json`);
-  if (fromR2) return { source: "r2" as const, ...fromR2 };
+  if (fromR2) {
+    return { source: "r2" as const, ...fromR2, closedThrough: fromR2.closedThrough ?? null };
+  }
 
   if (d1Configured()) {
     const result = (await d1Query(`SELECT month, from_date, to_date, revenue, cogs, expense, profit, updated_at FROM profit_snapshots WHERE month = ?`, [month])) as {
@@ -186,6 +190,7 @@ export async function readCloudProfit(month: string) {
         month: String(row.month),
         from: String(row.from_date),
         to: String(row.to_date),
+        closedThrough: null,
         income: {
           revenue: Number(row.revenue),
           cogs: Number(row.cogs),

@@ -101,7 +101,7 @@ export function MonitorDesk() {
             <input className="field" value={name} onChange={(event) => setName(event.target.value)} required />
           </Field>
           <Field label={t("monitor.baseUrl")}>
-            <input className="field mono" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} required placeholder="https://swm-oksigen.netlify.app" />
+            <input className="field mono" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} required placeholder="https://swm-fill-log.swm-fill-log.workers.dev" />
           </Field>
         </div>
         <div className="row">

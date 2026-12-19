@@ -70,6 +70,42 @@ Clocking out closes the shift even if a step was skipped. Skipped steps stay vis
 - Auth: `Authorization: Bearer swm_…` or `X-API-Key: swm_…`
 - Only admins can list, create or revoke keys under **API keys** (`/admin/api-keys`). The public trial key `swm_trial_monitoring_key_change_me_01` is for demo data only.
 
+`month` must match `YYYY-MM` with a month from `01` to `12` and defaults to the current Asia/Jakarta month. An invalid month returns `400 { "error": "VALIDATION" }`.
+
+Response (`200`):
+
+```json
+{
+  "schemaVersion": 1,
+  "status": "provisional",
+  "month": "2026-12",
+  "period": "2026-12",
+  "from": "2026-12-01",
+  "to": "2026-12-31",
+  "source": "database",
+  "currency": "IDR",
+  "generatedAt": "2026-12-19T08:00:00.000Z",
+  "closedThrough": null,
+  "income": { "revenue": 0, "cogs": 0, "expense": 0, "profit": 0 }
+}
+```
+
+- `status: "final"` — ledger rows exist for the month and the books are closed through at least the month end (`closedThrough >= to`).
+- `status: "provisional"` — ledger rows exist for the month, but the books are not closed through month end; or the income came from a cloud snapshot that is not closed.
+- `status: "not_reported"` — no ledger rows exist for that month (even when the ledger has rows for other months), or the database has no ledger rows and no cloud snapshot exists. Income is zero and `source` is `"none"`. Cloud snapshots are only consulted when the database has no ledger rows at all.
+- `source` — `"database"`, `"r2"`, `"d1"`, or `"none"`.
+- `closedThrough` — the book-close date from the app (`YYYY-MM-DD`), or `null` if the books have never been closed.
+- `period` repeats `month`; `currency` is always `"IDR"`.
+
+### Subscription gate
+
+The middleware checks the eco Mirai monitor gate before page navigations (`GET` pages only; API routes, `_next`, icons and files with an extension skip it). If the gate reports `allowed: false`, the request is rewritten to `/blocked`. The app fails open when the gate is unset or unreachable.
+
+- `EM_GATE_URL` — monitor base URL (for example `https://ecomirai.web.id`); unset disables the check
+- `EM_GATE_TOKEN` — per-client gate token (`em_gate_…`)
+- `EM_GATE_SLUG` — client slug (default `swm-fill-log`)
+- `EM_GATE_CACHE_MS` — gate response cache in milliseconds (default `300000`, minimum `1000`; failures are cached for at most 30 seconds)
+
 ## Monitor (you watch clients)
 
 Sign in as trial user **monitor** / password `1234`. Open **Monitor clients**, add SWM with its site URL and API key, then **Refresh** to pull health and profit into the monitor database.
