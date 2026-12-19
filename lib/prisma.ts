@@ -1,9 +1,13 @@
 import fs from "fs";
-import os from "os";
 import path from "path";
 import { PrismaClient } from "@prisma/client";
+import { PrismaD1 } from "@prisma/adapter-d1";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+
+type D1Binding = ConstructorParameters<typeof PrismaD1>[0];
 
 const globalForPrisma = globalThis as unknown as { swmPrisma?: PrismaClient };
+const d1Clients = new WeakMap<object, PrismaClient>();
 
 function sqliteUrl(filePath: string) {
   return `file:${filePath.replaceAll("\\", "/")}`;
@@ -34,7 +38,11 @@ function findBundledDb() {
   for (const root of roots) {
     for (const relative of ["prisma/dev.db", "dev.db"]) {
       const candidate = path.join(root, relative);
-      if (fs.existsSync(candidate)) return candidate;
+      try {
+        if (fs.existsSync(candidate)) return candidate;
+      } catch {
+        return null;
+      }
     }
   }
   for (const root of roots) {
@@ -47,15 +55,7 @@ function findBundledDb() {
 function productionDatabaseUrl() {
   const bundled = findBundledDb();
   if (!bundled) return null;
-  const target = path.join(os.tmpdir(), "swm-dev.db");
-  try {
-    if (!fs.existsSync(target) || fs.statSync(target).size !== fs.statSync(bundled).size) {
-      fs.copyFileSync(bundled, target);
-    }
-    return sqliteUrl(target);
-  } catch {
-    return sqliteUrl(bundled);
-  }
+  return sqliteUrl(bundled);
 }
 
 function resolveDatabaseUrl() {
@@ -63,10 +63,39 @@ function resolveDatabaseUrl() {
   return productionDatabaseUrl() ?? process.env.DATABASE_URL ?? undefined;
 }
 
-const databaseUrl = resolveDatabaseUrl();
+function localClient() {
+  if (globalForPrisma.swmPrisma) return globalForPrisma.swmPrisma;
+  const databaseUrl = resolveDatabaseUrl();
+  const client = new PrismaClient(databaseUrl ? { datasources: { db: { url: databaseUrl } } } : undefined);
+  globalForPrisma.swmPrisma = client;
+  return client;
+}
 
-export const prisma =
-  globalForPrisma.swmPrisma ??
-  new PrismaClient(databaseUrl ? { datasources: { db: { url: databaseUrl } } } : undefined);
+function cloudflareD1(): { db: D1Binding; scope: object } | null {
+  try {
+    const context = getCloudflareContext();
+    const db = (context.env as { DB?: D1Binding }).DB;
+    if (!db) return null;
+    return { db, scope: context.ctx ?? context };
+  } catch {
+    return null;
+  }
+}
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.swmPrisma = prisma;
+function currentClient() {
+  const binding = cloudflareD1();
+  if (!binding) return localClient();
+  const cached = d1Clients.get(binding.scope);
+  if (cached) return cached;
+  const client = new PrismaClient({ adapter: new PrismaD1(binding.db) });
+  d1Clients.set(binding.scope, client);
+  return client;
+}
+
+export const prisma = new Proxy({} as PrismaClient, {
+  get(_target, property) {
+    const client = currentClient();
+    const value = Reflect.get(client, property, client);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});

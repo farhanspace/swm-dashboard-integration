@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "swm-fill-log",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "swm-fill-log"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "swm-fill-log",
+      "database_id": "1605f046-4e2a-4bce-82e6-9dab5e83cfe3"
+    }
+  ],
+  "vars": {
+    "NEXT_PUBLIC_DEMO_LOGIN": "true",
+    "R2_ACCOUNT_ID": "cf21e090ef3612ec26dfa85432f86a99",
+    "R2_BUCKET": "swm-photos"
+  }
+}

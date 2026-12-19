@@ -1,5 +1,4 @@
 import fs from "fs";
-import os from "os";
 import path from "path";
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { prisma } from "./prisma";
@@ -37,9 +36,8 @@ let writable: string | null = null;
 export function writableUploadDir() {
   if (writable && canWrite(writable)) return writable;
   const local = path.join(process.cwd(), "storage", "uploads");
-  const temp = path.join(os.tmpdir(), "swm-uploads");
-  writable = canWrite(local) ? local : temp;
-  fs.mkdirSync(writable, { recursive: true });
+  const temp = path.join("/tmp", "swm-uploads");
+  writable = canWrite(local) ? local : canWrite(temp) ? temp : "";
   return writable;
 }
 
@@ -108,11 +106,15 @@ function contentType(name: string) {
 
 export function findUpload(name: string) {
   if (!SAFE_NAME.test(name)) return null;
-  const dirs = [writableUploadDir(), ...bundledUploadDirs()];
+  const dirs = [writableUploadDir(), ...bundledUploadDirs()].filter(Boolean);
   for (const dir of dirs) {
-    const full = path.resolve(dir, name);
-    if (!full.startsWith(path.resolve(dir))) continue;
-    if (fs.existsSync(full)) return full;
+    try {
+      const full = path.resolve(dir, name);
+      if (!full.startsWith(path.resolve(dir))) continue;
+      if (fs.existsSync(full)) return full;
+    } catch {
+      // Workers have no writable disk; files live in R2.
+    }
   }
   return null;
 }
@@ -153,6 +155,7 @@ export async function writeUpload(name: string, bytes: Buffer, ownerId: string) 
     throw new ApiError(503, "STORAGE_UNAVAILABLE");
   } else {
     const dir = writableUploadDir();
+    if (!dir) throw new ApiError(503, "STORAGE_UNAVAILABLE");
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, name), bytes);
   }

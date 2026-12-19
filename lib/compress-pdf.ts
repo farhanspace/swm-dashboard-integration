@@ -1,4 +1,3 @@
-import { createCanvas } from "@napi-rs/canvas";
 import { PDFDocument } from "pdf-lib";
 
 const MAX_EDGE = 1600;
@@ -21,6 +20,7 @@ async function structural(input: Buffer) {
 
 async function rasterize(input: Buffer) {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const { createCanvas } = await import("@napi-rs/canvas");
   const task = pdfjs.getDocument({
     data: new Uint8Array(input),
     disableWorker: true,
