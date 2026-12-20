@@ -28,6 +28,17 @@ const nextConfig = {
         source: "/api/(.*)",
         headers: [{ key: "Cache-Control", value: "no-store" }],
       },
+      {
+        // Contract PDFs preview in same-origin iframes; allow only self-framing for file responses.
+        source: "/api/files/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'",
+          },
+        ],
+      },
     ];
   },
 };
