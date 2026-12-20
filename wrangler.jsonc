@@ -28,7 +28,7 @@
     }
   ],
   "vars": {
-    "NEXT_PUBLIC_DEMO_LOGIN": "true",
+    "NEXT_PUBLIC_DEMO_LOGIN": "false",
     "R2_ACCOUNT_ID": "13f1c4494141d68a49f23febae102e28",
     "R2_BUCKET": "swm-photos"
   }

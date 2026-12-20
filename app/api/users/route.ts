@@ -39,8 +39,11 @@ const schema = z
 
 export async function GET() {
   try {
-    await requireUser(["admin", "company"]);
-    const users = await prisma.user.findMany({ orderBy: { name: "asc" } });
+    const actor = await requireUser(["admin", "company"]);
+    const users = await prisma.user.findMany({
+      where: actor.role === "admin" ? undefined : { role: { not: "admin" } },
+      orderBy: { name: "asc" },
+    });
     return NextResponse.json({ users: users.map(toPublic) });
   } catch (error) {
     return jsonError(error);
@@ -49,8 +52,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    await requireUser(["admin", "company"]);
+    const actor = await requireUser(["admin", "company"]);
     const body = schema.parse(await request.json());
+    if (actor.role !== "admin" && body.role === "admin") throw new ApiError(403, "FORBIDDEN");
     if (!ROLES.includes(body.role)) throw new ApiError(400, "VALIDATION");
     const username = body.username ?? body.email.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 32);
     if (!/^[a-z0-9._-]{3,32}$/.test(username)) throw new ApiError(400, "VALIDATION");

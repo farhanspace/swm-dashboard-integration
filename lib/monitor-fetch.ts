@@ -1,4 +1,5 @@
 import { todayJakarta } from "./dates";
+import { normalizeSafeBaseUrl } from "./safe-url";
 
 export type HealthPayload = {
   ok: boolean;
@@ -23,45 +24,76 @@ export type ProfitPayload = {
   closedThrough?: string | null;
 };
 
-function normalizeBase(baseUrl: string) {
-  return baseUrl.replace(/\/+$/, "");
-}
+const MAX_BODY_CHARS = 100_000;
+const REQUEST_TIMEOUT_MS = 8_000;
+const REDIRECT_MODE = "manual" as const;
 
 export async function probeClient(baseUrl: string, apiKey: string, month = todayJakarta().slice(0, 7)) {
-  const root = normalizeBase(baseUrl);
+  const checkedAt = new Date();
+  const root = normalizeSafeBaseUrl(baseUrl);
+  if (!root) {
+    return { health: null, profit: null, error: "invalid base url", checkedAt };
+  }
+
   const headers = {
     Authorization: `Bearer ${apiKey}`,
     Accept: "application/json",
   };
-
-  const healthRes = await fetch(`${root}/api/health`, { headers: { Accept: "application/json" }, cache: "no-store" });
-  const healthText = await healthRes.text();
+  const errors: string[] = [];
   let health: HealthPayload | null = null;
-  try {
-    health = JSON.parse(healthText) as HealthPayload;
-  } catch {
-    health = { ok: false };
-  }
-
-  const profitRes = await fetch(`${root}/api/v1/monitoring/profit?month=${encodeURIComponent(month)}`, {
-    headers,
-    cache: "no-store",
-  });
-  const profitText = await profitRes.text();
   let profit: ProfitPayload | null = null;
-  let error: string | null = null;
-  if (!profitRes.ok) {
-    error = `profit ${profitRes.status}: ${profitText.slice(0, 160)}`;
-  } else {
-    try {
-      profit = JSON.parse(profitText) as ProfitPayload;
-    } catch {
-      error = "profit response was not JSON";
+
+  try {
+    const healthRes = await fetch(`${root}/api/health`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      redirect: REDIRECT_MODE,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!healthRes.ok) {
+      errors.push(`health ${healthRes.status}`);
+    } else {
+      const healthText = await healthRes.text();
+      if (healthText.length > MAX_BODY_CHARS) {
+        health = { ok: false };
+        errors.push("health response too large");
+      } else {
+        try {
+          const parsed = JSON.parse(healthText) as HealthPayload;
+          health = parsed && typeof parsed === "object" ? parsed : { ok: false };
+        } catch {
+          health = { ok: false };
+        }
+      }
     }
-  }
-  if (!healthRes.ok) {
-    error = [error, `health ${healthRes.status}`].filter(Boolean).join(" · ");
+  } catch {
+    errors.push("health request failed");
   }
 
-  return { health, profit, error, checkedAt: new Date() };
+  try {
+    const profitRes = await fetch(`${root}/api/v1/monitoring/profit?month=${encodeURIComponent(month)}`, {
+      headers,
+      cache: "no-store",
+      redirect: REDIRECT_MODE,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!profitRes.ok) {
+      errors.push(`profit ${profitRes.status}`);
+    } else {
+      const profitText = await profitRes.text();
+      if (profitText.length > MAX_BODY_CHARS) {
+        errors.push("profit response too large");
+      } else {
+        try {
+          profit = JSON.parse(profitText) as ProfitPayload;
+        } catch {
+          errors.push("profit response was not JSON");
+        }
+      }
+    }
+  } catch {
+    errors.push("profit request failed");
+  }
+
+  return { health, profit, error: errors.length ? errors.join(" · ") : null, checkedAt };
 }

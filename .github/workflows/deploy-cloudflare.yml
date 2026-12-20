@@ -32,7 +32,7 @@ jobs:
     env:
       # NEXT_PUBLIC_* values are inlined at build time, so they must be set here
       # as well as in wrangler.jsonc vars.
-      NEXT_PUBLIC_DEMO_LOGIN: "true"
+      NEXT_PUBLIC_DEMO_LOGIN: "false"
       CLOUDFLARE_ACCOUNT_ID: 13f1c4494141d68a49f23febae102e28
       # Build-time SQLite URL for Prisma client generation, typecheck and the
       # OpenNext build. Runtime uses the Cloudflare D1 binding instead.

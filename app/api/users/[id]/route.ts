@@ -46,6 +46,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const current = await prisma.user.findUnique({ where: { id } });
     if (!current) throw new ApiError(404, "NOT_FOUND");
 
+    if (actor.role !== "admin") {
+      if (current.role === "admin") throw new ApiError(403, "FORBIDDEN");
+      if (body.role === "admin") throw new ApiError(403, "FORBIDDEN");
+      if (actor.id === current.id && (body.role !== current.role || body.active !== current.active)) {
+        throw new ApiError(403, "FORBIDDEN");
+      }
+    }
+
     if (actor.id === current.id && !body.active) throw new ApiError(400, "SELF_DEACTIVATE");
 
     const losesAdmin = current.role === "admin" && current.active && (body.role !== "admin" || !body.active);
@@ -99,6 +107,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
     if (actor.id === id) throw new ApiError(400, "SELF_DELETE");
     const current = await prisma.user.findUnique({ where: { id } });
     if (!current) throw new ApiError(404, "NOT_FOUND");
+    if (actor.role !== "admin" && current.role === "admin") throw new ApiError(403, "FORBIDDEN");
     if (current.role === "admin" && current.active) {
       const others = await prisma.user.count({ where: { role: "admin", active: true, NOT: { id } } });
       if (others === 0) throw new ApiError(400, "LAST_ADMIN");

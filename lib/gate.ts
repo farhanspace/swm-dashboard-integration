@@ -1,9 +1,9 @@
 const DEFAULT_SLUG = "swm-fill-log";
 const DEFAULT_CACHE_MS = 300_000;
-const FAIL_OPEN_CACHE_MS = 30_000;
+const FAILURE_CACHE_MS = 30_000;
 const REQUEST_TIMEOUT_MS = 2_500;
 
-type GateCache = { allowed: boolean; expiresAt: number };
+type GateCache = { allowed: boolean; ok: boolean; expiresAt: number };
 type GateResult = { allowed: boolean; ok: boolean };
 
 let cache: GateCache | null = null;
@@ -28,12 +28,12 @@ async function queryGate(url: string, token: string): Promise<GateResult> {
       cache: "no-store",
       signal: controller.signal,
     });
-    if (!response.ok) return { allowed: true, ok: false };
+    if (!response.ok) return { allowed: false, ok: false };
     const payload = (await response.json()) as { allowed?: unknown };
-    if (typeof payload.allowed !== "boolean") return { allowed: true, ok: false };
+    if (typeof payload?.allowed !== "boolean") return { allowed: false, ok: false };
     return { allowed: payload.allowed, ok: true };
   } catch {
-    return { allowed: true, ok: false };
+    return { allowed: false, ok: false };
   } finally {
     clearTimeout(timer);
   }
@@ -42,7 +42,8 @@ async function queryGate(url: string, token: string): Promise<GateResult> {
 export async function checkGate(): Promise<{ blocked: boolean }> {
   const baseUrl = (process.env.EM_GATE_URL || "").trim();
   const token = (process.env.EM_GATE_TOKEN || "").trim();
-  if (!baseUrl || !token) return { blocked: false };
+  // Fail closed when the gate is not configured.
+  if (!baseUrl || !token) return { blocked: true };
 
   const now = Date.now();
   if (cache && now < cache.expiresAt) return { blocked: cache.allowed === false };
@@ -51,7 +52,8 @@ export async function checkGate(): Promise<{ blocked: boolean }> {
   const url = `${baseUrl.replace(/\/+$/, "")}/api/gate/${encodeURIComponent(slug)}`;
   const result = await queryGate(url, token);
   const cacheMs = readCacheMs();
-  const ttl = result.ok ? cacheMs : Math.min(cacheMs, FAIL_OPEN_CACHE_MS);
-  cache = { allowed: result.allowed, expiresAt: Date.now() + ttl };
+  // Allowed responses use the configured TTL; failures and blocked states are cached briefly.
+  const ttl = result.allowed ? cacheMs : Math.min(cacheMs, FAILURE_CACHE_MS);
+  cache = { allowed: result.allowed, ok: result.ok, expiresAt: Date.now() + ttl };
   return { blocked: result.allowed === false };
 }

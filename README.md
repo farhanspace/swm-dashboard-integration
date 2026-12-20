@@ -8,42 +8,33 @@ The interface is light by default, with a dark theme and Indonesian / English. T
 
 - Next.js (App Router) + TypeScript + Tailwind CSS
 - Prisma + SQLite, so the app runs without a separate database server
-- Session cookie signed with `jose`
+- Session cookie signed with `jose` (HS256, 14 hour expiry)
 - Photo files stored in `storage/uploads` and served only to signed-in users
 
-SQLite is the local default. The same schema is in `prisma/migrations/20261210000000_init/migration.sql`. To use PostgreSQL, change `provider` in `prisma/schema.prisma` to `postgresql`, set `DATABASE_URL`, then run `npx prisma db push` and `npx prisma db seed`.
+SQLite is the local default. The same schema is in `prisma/migrations/20261210000000_init/migration.sql`. To use PostgreSQL, change `provider` in `prisma/schema.prisma` to `postgresql`, set `DATABASE_URL`, then run `npx prisma db push`.
 
 ## Setup
 
 ```bash
 npm install
+npx prisma generate
 npx prisma db push
-npx prisma db seed
 npm run dev
 ```
 
 Open http://localhost:3000.
 
-Copy `.env.example` to `.env` if you do not already have one. Trial sign-in is on unless `NEXT_PUBLIC_DEMO_LOGIN` is `false`.
+Copy `.env.example` to `.env` and set `AUTH_SECRET` to a random string of at least 32 characters. The app refuses to sign or verify sessions when it is missing or too short. Seed data, demo accounts, and built-in trial credentials were removed: sign in with a real account only.
 
-On the login screen, click a name to enter. To type instead, use the short username and password `1234`.
-
-| Person | Role | Username | What to try |
-| --- | --- | --- | --- |
-| Rina Hartono | Operator, Shift 1 | rina | Today is already clocked in, with a pre-start and two batches. Add a batch, file the summary, then clock out. |
-| Budi Santoso | Operator, Shift 2 | budi | Clock in, file batches, the shift summary, the shutdown check, then clock out. |
-| Sari Wijaya | Hospital management | sari | Open the queue and mark filling records verified. She cannot see attendance or machine checks. |
-| Agus Pratama | Company | agus | Read the day sequence, filter the logs, download CSV, or print. |
-| Maya Lestari | Admin | maya | Create an account, change a role, or restore Joko Susanto (inactive operator). |
-
-The seed builds three days relative to today in Asia/Jakarta: a completed day two days ago (including a machine check that needed attention), a completed yesterday, and today with Shift 1 still open. Sample images are generated sheets, not camera photos. Real photos are uploaded from the operator forms. On a phone, the photo button opens the camera.
+To create the first admin on an empty database, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (at least 10 characters with letters and numbers), then run `npx tsx prisma/bootstrap.ts`.
 
 ## Roles
 
 - **Operator** clocks in and out on the assigned shift, files the pre-start (Shift 1) or shutdown (Shift 2), files a batch for every three cylinders, and files one shift summary. New entries are allowed for today only, and only while the shift is still open.
 - **Hospital management** can read filling batches and shift summaries, and can set or clear `verified` with their name, the time, and an optional note. Each change is kept in the verification log.
-- **Company** can read attendance, machine checks, batches, summaries, and verification status for any date, then export CSV or print.
-- **Admin** creates accounts, assigns `operator`, `hospital_management`, `company`, or `admin`, sets shift and station, and deactivates accounts. An admin cannot deactivate themselves, and the last active admin cannot be removed.
+- **Company** can read attendance, machine checks, batches, summaries, and verification status for any date, then export CSV or print. Company users manage non-admin accounts only.
+- **Admin** creates accounts, assigns `operator`, `hospital_management`, `company`, `monitor`, or `admin`, sets shift and station, and deactivates accounts. An admin cannot deactivate themselves, and the last active admin cannot be removed.
+- **Monitor** reads health and profit from configured client sites; only admins add, edit, or remove monitor clients.
 
 ## Day sequence
 
@@ -55,10 +46,10 @@ Clocking out closes the shift even if a step was skipped. Skipped steps stay vis
 
 ## Monitoring API (client side — SWM)
 
-- `GET /api/health` — public health check (database + Cloudflare R2/D1 flags)
+- `GET /api/health` — public health check (`{ "ok": true }`, or `{ "ok": false }` with `503` when the database check fails)
 - `GET /api/v1/monitoring/profit?month=YYYY-MM` — client profit (laba rugi)
 - Auth: `Authorization: Bearer swm_…` or `X-API-Key: swm_…`
-- Company users create keys under **API keys**. Trial key: `swm_trial_monitoring_key_change_me_01`
+- Company users create keys under **API keys**. A new key is shown once when created.
 
 `month` must match `YYYY-MM` with a month from `01` to `12` and defaults to the current Asia/Jakarta month. An invalid month returns `400 { "error": "VALIDATION" }`.
 
@@ -89,16 +80,18 @@ Response (`200`):
 
 ### Subscription gate
 
-The middleware checks the eco Mirai monitor gate before page navigations (`GET` pages only; API routes, `_next`, icons and files with an extension skip it). If the gate reports `allowed: false`, the request is rewritten to `/blocked`. The app fails open when the gate is unset or unreachable.
+The middleware checks the eco Mirai monitor gate before every request, including API routes and unsafe methods. Exempt paths: `/_next*`, `/icon*`, `/favicon*`, `/blocked`, `/api/health`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/clear`, `/api/v1/*`, and static asset extensions.
 
-- `EM_GATE_URL` — monitor base URL (for example `https://ecomirai.web.id`); unset disables the check
-- `EM_GATE_TOKEN` — per-client gate token (`em_gate_…`)
+The app fails closed: missing configuration, a non-OK response, an invalid payload, or a timeout blocks access. Blocked API requests receive `403 { "error": "blocked" }` with `Cache-Control: no-store`; blocked pages redirect to `/blocked`.
+
+- `EM_GATE_URL` — monitor base URL (for example `https://ecomirai.web.id`); required
+- `EM_GATE_TOKEN` — per-client gate token (`em_gate_…`); required
 - `EM_GATE_SLUG` — client slug (default `swm-fill-log`)
-- `EM_GATE_CACHE_MS` — gate response cache in milliseconds (default `300000`, minimum `1000`; failures are cached for at most 30 seconds)
+- `EM_GATE_CACHE_MS` — allowed-response cache in milliseconds (default `300000`, minimum `1000`; failures and blocked states are cached for at most 30 seconds)
 
 ## Monitor (you watch clients)
 
-Sign in as trial user **monitor** / password `1234`. Open **Monitor clients**, add SWM with its site URL and API key, then **Refresh** to pull health and profit into the monitor database.
+Open **Monitor clients** as an admin to add, edit, or remove clients; admins and monitor accounts can trigger a refresh to pull health and profit into the monitor database. Client base URLs must be public HTTPS domains: no IP literals, credentials, custom ports, or `.local` / `.internal` hostnames.
 
 Ledger snapshots sync to Cloudflare R2 when R2 is configured. Optional D1: `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID` + `cloudflare/d1-schema.sql`.
 
@@ -115,7 +108,6 @@ On a new Cloudflare account, create the D1 database and `swm-photos` bucket, put
 ## Scripts
 
 - `npm run dev` — local app
-- `npm run db:setup` — create the database and seed it
-- `npm run db:reset` — wipe the local database and seed again
+- `npm run db:push` — push the Prisma schema to the local database
 - `npm run typecheck` — TypeScript check
 - `npm run deploy` — build and publish to Cloudflare Workers
