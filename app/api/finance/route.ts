@@ -13,6 +13,7 @@ const postSchema = z.object({
   amount: z.number().int().positive().max(1_000_000_000_000),
   debit: z.string(),
   credit: z.string(),
+  categoryId: z.string().trim().max(80).nullable().optional(),
 });
 
 const patchSchema = postSchema.extend({
@@ -27,6 +28,25 @@ async function assertOpen(workDate: string) {
 async function syncBooks() {
   const { syncNumericDataToCloudflare } = await import("@/lib/cloud-data");
   void syncNumericDataToCloudflare().catch(() => undefined);
+}
+
+async function categoryFor(debit: string, credit: string, categoryId: string | null | undefined) {
+  if (debit !== "expense" && credit !== "expense") return null;
+  if (!categoryId) throw new ApiError(400, "VALIDATION");
+  const category = await prisma.expenseCategory.findUnique({ where: { id: categoryId } });
+  if (!category) throw new ApiError(400, "VALIDATION");
+  return category.id;
+}
+
+async function ensureCategories() {
+  const count = await prisma.expenseCategory.count();
+  if (count > 0) return;
+  await prisma.expenseCategory.createMany({
+    data: [
+      { id: "cat_gaji", name: "Beban gaji", sortOrder: 1 },
+      { id: "cat_listrik", name: "Beban listrik", sortOrder: 2 },
+    ],
+  });
 }
 
 function periodOf(url: URL) {
@@ -49,12 +69,14 @@ export async function GET(request: Request) {
     await requireUser(["company", "admin"]);
     const period = periodOf(new URL(request.url));
     if (!period) return NextResponse.json({ error: "VALIDATION" }, { status: 400 });
-    const [lines, closed] = await Promise.all([
+    await ensureCategories();
+    const [lines, closed, categories] = await Promise.all([
       prisma.ledgerLine.findMany({
         where: { workDate: { lte: period.to } },
         orderBy: [{ workDate: "asc" }, { createdAt: "asc" }],
       }),
       prisma.bookClose.findUnique({ where: { id: "books" } }),
+      prisma.expenseCategory.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     ]);
     const rows: LedgerRow[] = lines.map((line) => ({
       account: line.account,
@@ -63,12 +85,14 @@ export async function GET(request: Request) {
       workDate: line.workDate,
       pairId: line.pairId,
       memo: line.memo,
+      categoryId: line.categoryId,
     }));
     return NextResponse.json({
       mode: period.mode,
-      ...buildReport(rows, period.from, period.to),
+      ...buildReport(rows, period.from, period.to, categories),
       closedThrough: closed?.closedThrough ?? null,
       accounts: ACCOUNTS.map((account) => account.code),
+      categories: categories.map((category) => ({ id: category.id, name: category.name })),
     });
   } catch (error) {
     return jsonError(error);
@@ -83,8 +107,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "VALIDATION" }, { status: 400 });
     }
     await assertOpen(body.workDate);
+    const categoryId = await categoryFor(body.debit, body.credit, body.categoryId);
     const pairId = crypto.randomUUID();
-    const shared = { pairId, workDate: body.workDate, amount: body.amount, memo: body.memo, createdById: user.id };
+    const shared = { pairId, workDate: body.workDate, amount: body.amount, memo: body.memo, categoryId, createdById: user.id };
     await prisma.ledgerLine.createMany({
       data: [
         { ...shared, account: body.debit as AccountCode, direction: "debit" },
@@ -111,6 +136,7 @@ export async function PATCH(request: Request) {
     if (lines.length !== 2 || !debitLine || !creditLine) throw new ApiError(404, "NOT_FOUND");
     await assertOpen(debitLine.workDate);
     await assertOpen(body.workDate);
+    const categoryId = await categoryFor(body.debit, body.credit, body.categoryId);
     await prisma.$transaction([
       prisma.ledgerLine.update({
         where: { id: debitLine.id },
@@ -120,6 +146,7 @@ export async function PATCH(request: Request) {
           amount: body.amount,
           account: body.debit,
           direction: "debit",
+          categoryId,
         },
       }),
       prisma.ledgerLine.update({
@@ -130,6 +157,7 @@ export async function PATCH(request: Request) {
           amount: body.amount,
           account: body.credit,
           direction: "credit",
+          categoryId,
         },
       }),
     ]);

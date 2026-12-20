@@ -192,7 +192,16 @@ CREATE TABLE "LedgerLine" (
     "direction" TEXT NOT NULL,
     "amount" INTEGER NOT NULL,
     "memo" TEXT NOT NULL,
+    "categoryId" TEXT,
     "createdById" TEXT NOT NULL,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- CreateTable
+CREATE TABLE "ExpenseCategory" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "name" TEXT NOT NULL,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -288,6 +297,7 @@ CREATE INDEX "LedgerLine_workDate_idx" ON "LedgerLine"("workDate");
 
 -- CreateIndex
 CREATE INDEX "LedgerLine_pairId_idx" ON "LedgerLine"("pairId");
+CREATE INDEX "LedgerLine_categoryId_idx" ON "LedgerLine"("categoryId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "ApiKey_keyHash_key" ON "ApiKey"("keyHash");

@@ -209,6 +209,13 @@ model WarningDismissal {
   dismissedAt   DateTime @default(now())
 }
 
+model ExpenseCategory {
+  id        String   @id @default(cuid())
+  name      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
 model LedgerLine {
   id          String   @id @default(cuid())
   pairId      String
@@ -217,11 +224,13 @@ model LedgerLine {
   direction   String
   amount      Int
   memo        String
+  categoryId  String?
   createdById String
   createdAt   DateTime @default(now())
 
   @@index([workDate])
   @@index([pairId])
+  @@index([categoryId])
 }
 
 model ApiKey {

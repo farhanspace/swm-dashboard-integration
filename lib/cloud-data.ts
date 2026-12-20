@@ -118,9 +118,10 @@ function ledgerPayload(lines: LedgerRow[], closedThrough: string | null) {
 }
 
 export async function syncNumericDataToCloudflare() {
-  const [lines, closed] = await Promise.all([
+  const [lines, closed, categories] = await Promise.all([
     prisma.ledgerLine.findMany({ orderBy: [{ workDate: "asc" }, { createdAt: "asc" }] }),
     prisma.bookClose.findUnique({ where: { id: "books" } }),
+    prisma.expenseCategory.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
   ]);
   const rows: LedgerRow[] = lines.map((line) => ({
     account: line.account,
@@ -129,10 +130,11 @@ export async function syncNumericDataToCloudflare() {
     workDate: line.workDate,
     pairId: line.pairId,
     memo: line.memo,
+    categoryId: line.categoryId,
   }));
   const closedThrough = closed?.closedThrough ?? null;
   const month = todayJakarta().slice(0, 7);
-  const report = buildReport(rows, `${month}-01`, monthEnd(month));
+  const report = buildReport(rows, `${month}-01`, monthEnd(month), categories);
   const profit = {
     month,
     from: report.from,

@@ -18,6 +18,7 @@ export type LedgerRow = {
   workDate: string;
   pairId: string;
   memo: string;
+  categoryId?: string | null;
 };
 
 export type CashMovement = {
@@ -27,6 +28,23 @@ export type CashMovement = {
   direction: "in" | "out";
   amount: number;
   contra: string;
+  categoryId: string | null;
+};
+
+export type JournalEntry = {
+  pairId: string;
+  workDate: string;
+  memo: string;
+  amount: number;
+  debit: string;
+  credit: string;
+  categoryId: string | null;
+};
+
+export type ExpenseSlice = {
+  categoryId: string | null;
+  name: string;
+  amount: number;
 };
 
 const ACCOUNT_SET = new Set<string>(ACCOUNTS.map((account) => account.code));
@@ -54,7 +72,33 @@ function net(lines: LedgerRow[], code: AccountCode) {
   return debitNormal ? debit - credit : credit - debit;
 }
 
-export function buildReport(lines: LedgerRow[], from: string, to: string) {
+function journalsOf(lines: LedgerRow[], from: string, to: string) {
+  const pairs = new Map<string, LedgerRow[]>();
+  for (const line of lines) {
+    if (line.workDate < from || line.workDate > to) continue;
+    const group = pairs.get(line.pairId) ?? [];
+    group.push(line);
+    pairs.set(line.pairId, group);
+  }
+  const entries: JournalEntry[] = [];
+  for (const group of pairs.values()) {
+    const debit = group.find((line) => line.direction === "debit");
+    const credit = group.find((line) => line.direction === "credit");
+    if (!debit || !credit) continue;
+    entries.push({
+      pairId: debit.pairId,
+      workDate: debit.workDate,
+      memo: debit.memo,
+      amount: debit.amount,
+      debit: debit.account,
+      credit: credit.account,
+      categoryId: debit.categoryId ?? credit.categoryId ?? null,
+    });
+  }
+  return entries;
+}
+
+export function buildReport(lines: LedgerRow[], from: string, to: string, categories: { id: string; name: string }[] = []) {
   const inPeriod = lines.filter((line) => line.workDate >= from && line.workDate <= to);
   const until = lines.filter((line) => line.workDate <= to);
   const revenue = net(inPeriod, "revenue");
@@ -90,14 +134,34 @@ export function buildReport(lines: LedgerRow[], from: string, to: string) {
         direction: line.direction === "debit" ? "in" : "out",
         amount: line.amount,
         contra: other?.account ?? "",
+        categoryId: line.categoryId ?? other?.categoryId ?? null,
       };
     });
   const inflow = movements.filter((row) => row.direction === "in").reduce((sum, row) => sum + row.amount, 0);
   const outflow = movements.filter((row) => row.direction === "out").reduce((sum, row) => sum + row.amount, 0);
+  const periodEntries = journalsOf(lines, from, to);
+  const expenses: ExpenseSlice[] = categories.map((category) => ({
+    categoryId: category.id,
+    name: category.name,
+    amount: periodEntries
+      .filter((entry) => (entry.debit === "expense" || entry.credit === "expense") && entry.categoryId === category.id)
+      .reduce((sum, entry) => sum + (entry.debit === "expense" ? entry.amount : -entry.amount), 0),
+  }));
+  const uncategorized = periodEntries
+    .filter((entry) => (entry.debit === "expense" || entry.credit === "expense") && !entry.categoryId)
+    .reduce((sum, entry) => sum + (entry.debit === "expense" ? entry.amount : -entry.amount), 0);
+  if (uncategorized !== 0) expenses.push({ categoryId: null, name: "", amount: uncategorized });
   return {
     from,
     to,
-    income: { revenue, cogs, expense, profit: revenue - cogs - expense },
+    income: {
+      revenue,
+      cogs,
+      expense,
+      profit: revenue - cogs - expense,
+      expenses,
+      entries: periodEntries.filter((entry) => [entry.debit, entry.credit].some((account) => account === "revenue" || account === "cogs" || account === "expense")),
+    },
     balance: {
       cash,
       receivable,
@@ -109,6 +173,9 @@ export function buildReport(lines: LedgerRow[], from: string, to: string) {
       earnings,
       equity,
       balanced: assets === liabilities + equity,
+      entries: journalsOf(lines, "0000-01-01", to).filter((entry) =>
+        [entry.debit, entry.credit].some((account) => account === "receivable" || account === "inventory" || account === "payable" || account === "capital"),
+      ),
     },
     cashflow: {
       opening,

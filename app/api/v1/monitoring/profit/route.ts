@@ -32,8 +32,12 @@ export async function GET(request: Request) {
       workDate: line.workDate,
       pairId: line.pairId,
       memo: line.memo,
+      categoryId: line.categoryId,
     }));
-    const close = await prisma.bookClose.findUnique({ where: { id: "books" } });
+    const [close, categories] = await Promise.all([
+      prisma.bookClose.findUnique({ where: { id: "books" } }),
+      prisma.expenseCategory.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
+    ]);
     const closedThrough = close?.closedThrough ?? null;
 
     let status: "final" | "provisional" | "not_reported";
@@ -42,7 +46,7 @@ export async function GET(request: Request) {
 
     const inMonth = rows.some((row) => row.workDate >= from && row.workDate <= to);
     if (inMonth) {
-      income = buildReport(rows, from, to).income;
+      income = buildReport(rows, from, to, categories).income;
       source = "database";
       status = closedThrough && closedThrough >= to ? "final" : "provisional";
     } else if (rows.length > 0) {
