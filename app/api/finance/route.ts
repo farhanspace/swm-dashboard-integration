@@ -15,6 +15,20 @@ const postSchema = z.object({
   credit: z.string(),
 });
 
+const patchSchema = postSchema.extend({
+  pairId: z.string().trim().min(1).max(80),
+});
+
+async function assertOpen(workDate: string) {
+  const closed = await prisma.bookClose.findUnique({ where: { id: "books" } });
+  if (closed && workDate <= closed.closedThrough) throw new ApiError(409, "PERIOD_CLOSED");
+}
+
+async function syncBooks() {
+  const { syncNumericDataToCloudflare } = await import("@/lib/cloud-data");
+  void syncNumericDataToCloudflare().catch(() => undefined);
+}
+
 function periodOf(url: URL) {
   const month = url.searchParams.get("month") ?? "";
   const fromQuery = url.searchParams.get("from") ?? "";
@@ -68,8 +82,7 @@ export async function POST(request: Request) {
     if (!isWorkDate(body.workDate) || !isAccount(body.debit) || !isAccount(body.credit) || body.debit === body.credit) {
       return NextResponse.json({ error: "VALIDATION" }, { status: 400 });
     }
-    const closed = await prisma.bookClose.findUnique({ where: { id: "books" } });
-    if (closed && body.workDate <= closed.closedThrough) throw new ApiError(409, "PERIOD_CLOSED");
+    await assertOpen(body.workDate);
     const pairId = crypto.randomUUID();
     const shared = { pairId, workDate: body.workDate, amount: body.amount, memo: body.memo, createdById: user.id };
     await prisma.ledgerLine.createMany({
@@ -78,8 +91,65 @@ export async function POST(request: Request) {
         { ...shared, account: body.credit as AccountCode, direction: "credit" },
       ],
     });
-    const { syncNumericDataToCloudflare } = await import("@/lib/cloud-data");
-    void syncNumericDataToCloudflare().catch(() => undefined);
+    await syncBooks();
+    return NextResponse.json({ ok: true, pairId });
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    await requireUser(["company", "admin"]);
+    const body = patchSchema.parse(await request.json());
+    if (!isWorkDate(body.workDate) || !isAccount(body.debit) || !isAccount(body.credit) || body.debit === body.credit) {
+      return NextResponse.json({ error: "VALIDATION" }, { status: 400 });
+    }
+    const lines = await prisma.ledgerLine.findMany({ where: { pairId: body.pairId } });
+    const debitLine = lines.find((line) => line.direction === "debit");
+    const creditLine = lines.find((line) => line.direction === "credit");
+    if (lines.length !== 2 || !debitLine || !creditLine) throw new ApiError(404, "NOT_FOUND");
+    await assertOpen(debitLine.workDate);
+    await assertOpen(body.workDate);
+    await prisma.$transaction([
+      prisma.ledgerLine.update({
+        where: { id: debitLine.id },
+        data: {
+          workDate: body.workDate,
+          memo: body.memo,
+          amount: body.amount,
+          account: body.debit,
+          direction: "debit",
+        },
+      }),
+      prisma.ledgerLine.update({
+        where: { id: creditLine.id },
+        data: {
+          workDate: body.workDate,
+          memo: body.memo,
+          amount: body.amount,
+          account: body.credit,
+          direction: "credit",
+        },
+      }),
+    ]);
+    await syncBooks();
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    await requireUser(["company", "admin"]);
+    const pairId = new URL(request.url).searchParams.get("pairId")?.trim() ?? "";
+    if (!pairId) return NextResponse.json({ error: "VALIDATION" }, { status: 400 });
+    const lines = await prisma.ledgerLine.findMany({ where: { pairId } });
+    if (lines.length === 0) throw new ApiError(404, "NOT_FOUND");
+    await assertOpen(lines[0].workDate);
+    await prisma.ledgerLine.deleteMany({ where: { pairId } });
+    await syncBooks();
     return NextResponse.json({ ok: true });
   } catch (error) {
     return jsonError(error);

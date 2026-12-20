@@ -69,6 +69,8 @@ export function FinanceDesk() {
   const [amount, setAmount] = useState("");
   const [entryDate, setEntryDate] = useState(today);
   const [direction, setDirection] = useState<"in" | "out">("in");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [armedId, setArmedId] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = `${t("nav.finance")} · SWM`;
@@ -97,12 +99,31 @@ export function FinanceDesk() {
     };
   }, [tab, mode, month, from, to, asOf, reloadKey]);
 
+  function resetForm() {
+    setEditingId(null);
+    setArmedId(null);
+    setMemo("");
+    setAmount("");
+    setDirection("in");
+    setEntryDate(today);
+  }
+
+  function startEdit(row: CashMovement) {
+    setEditingId(row.pairId);
+    setArmedId(null);
+    setEntryDate(row.workDate);
+    setMemo(row.memo);
+    setAmount(formatAmountDots(String(row.amount)));
+    setDirection(row.direction);
+    setError(null);
+  }
+
   async function save(event: React.FormEvent) {
     event.preventDefault();
     const parsed = Number(amount.replace(/\D/g, ""));
     const debitAccount = direction === "in" ? "cash" : "expense";
     const creditAccount = direction === "in" ? "revenue" : "cash";
-    if (!memo.trim() || !Number.isInteger(parsed) || parsed <= 0 || debitAccount === creditAccount) {
+    if (memo.trim().length < 2 || !Number.isInteger(parsed) || parsed <= 0 || debitAccount === creditAccount) {
       setError("VALIDATION");
       return;
     }
@@ -110,17 +131,46 @@ export function FinanceDesk() {
     setError(null);
     try {
       await api("/api/finance", {
-        method: "POST",
-        body: JSON.stringify({ workDate: entryDate, memo: memo.trim(), amount: parsed, debit: debitAccount, credit: creditAccount }),
+        method: editingId ? "PATCH" : "POST",
+        body: JSON.stringify({
+          pairId: editingId ?? undefined,
+          workDate: entryDate,
+          memo: memo.trim(),
+          amount: parsed,
+          debit: debitAccount,
+          credit: creditAccount,
+        }),
       });
-      setMemo("");
-      setAmount("");
+      resetForm();
       setReloadKey((value) => value + 1);
     } catch (err) {
       setError(err instanceof ClientError ? err.code : "SERVER");
     } finally {
       setPending(false);
     }
+  }
+
+  async function remove(pairId: string) {
+    if (armedId !== pairId) {
+      setArmedId(pairId);
+      return;
+    }
+    setPending(true);
+    setError(null);
+    try {
+      await api(`/api/finance?pairId=${encodeURIComponent(pairId)}`, { method: "DELETE" });
+      if (editingId === pairId) resetForm();
+      else setArmedId(null);
+      setReloadKey((value) => value + 1);
+    } catch (err) {
+      setError(err instanceof ClientError ? err.code : "SERVER");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function locked(workDate: string) {
+    return Boolean(report?.closedThrough && workDate <= report.closedThrough);
   }
 
   const tabs: { id: Tab; label: MessageKey }[] = [
@@ -184,7 +234,7 @@ export function FinanceDesk() {
       {tab === "mutasi" ? (
         <div className="mutasi-split">
           <form className="panel stack mutasi-form" onSubmit={(event) => void save(event)}>
-            <h2 style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>{t("finance.addMutasi")}</h2>
+            <h2 style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>{editingId ? t("finance.editMutasi") : t("finance.addMutasi")}</h2>
             <Field label={t("finance.date")}>
               <input className="field" type="date" required value={entryDate} onChange={(event) => setEntryDate(event.target.value)} />
             </Field>
@@ -208,9 +258,16 @@ export function FinanceDesk() {
                 <option value="out">{t("finance.outflow")}</option>
               </select>
             </Field>
-            <button className="btn btn-primary" type="submit" disabled={pending} style={{ alignSelf: "start" }}>
-              {pending ? t("action.saving") : t("action.save")}
-            </button>
+            <div className="row">
+              <button className="btn btn-primary" type="submit" disabled={pending}>
+                {pending ? t("action.saving") : t("action.save")}
+              </button>
+              {editingId ? (
+                <button className="btn" type="button" disabled={pending} onClick={() => resetForm()}>
+                  {t("action.cancel")}
+                </button>
+              ) : null}
+            </div>
           </form>
           <section className="panel book mutasi-list">
             <h2>{t("finance.cashflow")}</h2>
@@ -257,15 +314,30 @@ export function FinanceDesk() {
                           <th>{t("finance.memo")}</th>
                           <th className="num">{t("finance.inflow")}</th>
                           <th className="num">{t("finance.outflow")}</th>
+                          <th></th>
                         </tr>
                       </thead>
                       <tbody>
-                        {report.cashflow.movements.map((row, index) => (
-                          <tr key={`${row.workDate}-${row.memo}-${index}`}>
+                        {report.cashflow.movements.map((row) => (
+                          <tr key={row.pairId}>
                             <td className="mono">{row.workDate}</td>
                             <td>{row.memo}</td>
                             <td className="num mono">{row.direction === "in" ? money(row.amount) : ""}</td>
                             <td className="num mono">{row.direction === "out" ? money(row.amount) : ""}</td>
+                            <td>
+                              {locked(row.workDate) ? (
+                                <span className="muted">{t("finance.locked")}</span>
+                              ) : (
+                                <div className="row">
+                                  <button type="button" className="btn" disabled={pending} onClick={() => startEdit(row)}>
+                                    {t("action.edit")}
+                                  </button>
+                                  <button type="button" className="btn" disabled={pending} onClick={() => void remove(row.pairId)}>
+                                    {armedId === row.pairId ? t("finance.confirmDelete") : t("finance.delete")}
+                                  </button>
+                                </div>
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

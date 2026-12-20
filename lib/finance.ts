@@ -21,6 +21,7 @@ export type LedgerRow = {
 };
 
 export type CashMovement = {
+  pairId: string;
   workDate: string;
   memo: string;
   direction: "in" | "out";
@@ -83,6 +84,7 @@ export function buildReport(lines: LedgerRow[], from: string, to: string) {
     .map((line) => {
       const other = (pairs.get(line.pairId) ?? []).find((row) => row !== line);
       return {
+        pairId: line.pairId,
         workDate: line.workDate,
         memo: line.memo,
         direction: line.direction === "debit" ? "in" : "out",
