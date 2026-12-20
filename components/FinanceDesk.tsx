@@ -52,6 +52,19 @@ function dayAfter(date: string) {
   return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
 }
 
+function bankDate(value: string) {
+  const [year, month, day] = value.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function withBalance(opening: number, movements: CashMovement[]) {
+  let balance = opening;
+  return movements.map((row) => {
+    balance += row.direction === "in" ? row.amount : -row.amount;
+    return { ...row, balance };
+  });
+}
+
 export function FinanceDesk() {
   const { t } = useI18n();
   const today = todayJakarta();
@@ -232,52 +245,59 @@ export function FinanceDesk() {
       ) : null}
       <ErrorLine code={error} />
       {tab === "mutasi" ? (
-        <div className="mutasi-split">
+        <div className="stack">
           <form className="panel stack mutasi-form" onSubmit={(event) => void save(event)}>
             <h2 style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>{editingId ? t("finance.editMutasi") : t("finance.addMutasi")}</h2>
-            <Field label={t("finance.date")}>
-              <input className="field" type="date" required value={entryDate} onChange={(event) => setEntryDate(event.target.value)} />
-            </Field>
-            <Field label={t("finance.memo")}>
-              <input className="field" value={memo} required onChange={(event) => setMemo(event.target.value)} />
-            </Field>
-            <Field label={t("finance.amount")}>
-              <input
-                className="field mono"
-                inputMode="decimal"
-                autoComplete="off"
-                value={amount}
-                required
-                onChange={(event) => setAmount(formatAmountDots(event.target.value))}
-                onBlur={() => setAmount((current) => formatAmountDots(current))}
-              />
-            </Field>
-            <Field label={t("finance.direction")}>
-              <select className="field" value={direction} onChange={(event) => setDirection(event.target.value as "in" | "out")}>
-                <option value="in">{t("finance.inflow")}</option>
-                <option value="out">{t("finance.outflow")}</option>
-              </select>
-            </Field>
-            <div className="row">
-              <button className="btn btn-primary" type="submit" disabled={pending}>
-                {pending ? t("action.saving") : t("action.save")}
-              </button>
-              {editingId ? (
-                <button className="btn" type="button" disabled={pending} onClick={() => resetForm()}>
-                  {t("action.cancel")}
+            <div className="mutasi-entry">
+              <Field label={t("finance.date")}>
+                <input className="field" type="date" required value={entryDate} onChange={(event) => setEntryDate(event.target.value)} />
+              </Field>
+              <Field label={t("finance.memo")}>
+                <input className="field" value={memo} required onChange={(event) => setMemo(event.target.value)} />
+              </Field>
+              <Field label={t("finance.amount")}>
+                <input
+                  className="field mono"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={amount}
+                  required
+                  onChange={(event) => setAmount(formatAmountDots(event.target.value))}
+                  onBlur={() => setAmount((current) => formatAmountDots(current))}
+                />
+              </Field>
+              <Field label={t("finance.direction")}>
+                <select className="field" value={direction} onChange={(event) => setDirection(event.target.value as "in" | "out")}>
+                  <option value="in">{t("finance.creditCol")} · {t("finance.inflow")}</option>
+                  <option value="out">{t("finance.debitCol")} · {t("finance.outflow")}</option>
+                </select>
+              </Field>
+              <div className="row">
+                <button className="btn btn-primary" type="submit" disabled={pending}>
+                  {pending ? t("action.saving") : t("action.save")}
                 </button>
-              ) : null}
+                {editingId ? (
+                  <button className="btn" type="button" disabled={pending} onClick={() => resetForm()}>
+                    {t("action.cancel")}
+                  </button>
+                ) : null}
+              </div>
             </div>
           </form>
           <section className="panel book mutasi-list">
-            <h2>{t("finance.cashflow")}</h2>
-            <div className="period-switch" role="group" aria-label={t("finance.cashflow")}>
-              <button type="button" className={mode === "month" ? "btn btn-primary" : "btn"} aria-pressed={mode === "month"} onClick={() => setMode("month")}>
-                {t("finance.byMonth")}
-              </button>
-              <button type="button" className={mode === "range" ? "btn btn-primary" : "btn"} aria-pressed={mode === "range"} onClick={() => setMode("range")}>
-                {t("finance.byRange")}
-              </button>
+            <div className="mutasi-toolbar">
+              <div>
+                <h2>{t("finance.cashflow")}</h2>
+                <p className="field-hint">{t("finance.mutationHint")}</p>
+              </div>
+              <div className="period-switch" role="group" aria-label={t("finance.cashflow")}>
+                <button type="button" className={mode === "month" ? "btn btn-primary" : "btn"} aria-pressed={mode === "month"} onClick={() => setMode("month")}>
+                  {t("finance.byMonth")}
+                </button>
+                <button type="button" className={mode === "range" ? "btn btn-primary" : "btn"} aria-pressed={mode === "range"} onClick={() => setMode("range")}>
+                  {t("finance.byRange")}
+                </button>
+              </div>
             </div>
             {mode === "month" ? (
               <Field label={t("finance.month")}>
@@ -294,73 +314,67 @@ export function FinanceDesk() {
               </div>
             )}
             {report ? (
-              <>
-                <table className="statement">
-                  <tbody>
+              <div className="table-wrap">
+                <table className="bank-mutasi">
+                  <thead>
                     <tr>
-                      <td>{t("finance.opening")}</td>
-                      <td className="mono">{money(report.cashflow.opening)}</td>
+                      <th>{t("finance.date")}</th>
+                      <th>{t("finance.memo")}</th>
+                      <th className="num">{t("finance.debitCol")}</th>
+                      <th className="num">{t("finance.creditCol")}</th>
+                      <th className="num">{t("finance.balanceCol")}</th>
+                      <th></th>
                     </tr>
-                  </tbody>
-                </table>
-                {report.cashflow.movements.length === 0 ? (
-                  <p className="muted">{t("finance.noMovement")}</p>
-                ) : (
-                  <div className="table-wrap">
-                    <table className="data">
-                      <thead>
-                        <tr>
-                          <th>{t("finance.date")}</th>
-                          <th>{t("finance.memo")}</th>
-                          <th className="num">{t("finance.inflow")}</th>
-                          <th className="num">{t("finance.outflow")}</th>
-                          <th></th>
+                  </thead>
+                  <tbody>
+                    <tr className="opening">
+                      <td className="mono">{bankDate(report.from)}</td>
+                      <td>{t("finance.openingRow")}</td>
+                      <td className="num"></td>
+                      <td className="num"></td>
+                      <td className="num mono saldo">{money(report.cashflow.opening)}</td>
+                      <td></td>
+                    </tr>
+                    {report.cashflow.movements.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="muted">{t("finance.noMovement")}</td>
+                      </tr>
+                    ) : (
+                      withBalance(report.cashflow.opening, report.cashflow.movements).map((row) => (
+                        <tr key={row.pairId}>
+                          <td className="mono">{bankDate(row.workDate)}</td>
+                          <td>{row.memo}</td>
+                          <td className="num mono">{row.direction === "out" ? money(row.amount) : ""}</td>
+                          <td className="num mono">{row.direction === "in" ? money(row.amount) : ""}</td>
+                          <td className="num mono saldo">{money(row.balance)}</td>
+                          <td>
+                            {locked(row.workDate) ? (
+                              <span className="muted">{t("finance.locked")}</span>
+                            ) : (
+                              <div className="row row-actions">
+                                <button type="button" className="btn" disabled={pending} onClick={() => startEdit(row)}>
+                                  {t("action.edit")}
+                                </button>
+                                <button type="button" className="btn" disabled={pending} onClick={() => void remove(row.pairId)}>
+                                  {armedId === row.pairId ? t("finance.confirmDelete") : t("finance.delete")}
+                                </button>
+                              </div>
+                            )}
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {report.cashflow.movements.map((row) => (
-                          <tr key={row.pairId}>
-                            <td className="mono">{row.workDate}</td>
-                            <td>{row.memo}</td>
-                            <td className="num mono">{row.direction === "in" ? money(row.amount) : ""}</td>
-                            <td className="num mono">{row.direction === "out" ? money(row.amount) : ""}</td>
-                            <td>
-                              {locked(row.workDate) ? (
-                                <span className="muted">{t("finance.locked")}</span>
-                              ) : (
-                                <div className="row">
-                                  <button type="button" className="btn" disabled={pending} onClick={() => startEdit(row)}>
-                                    {t("action.edit")}
-                                  </button>
-                                  <button type="button" className="btn" disabled={pending} onClick={() => void remove(row.pairId)}>
-                                    {armedId === row.pairId ? t("finance.confirmDelete") : t("finance.delete")}
-                                  </button>
-                                </div>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                <table className="statement">
-                  <tbody>
-                    <tr>
-                      <td>{t("finance.inflow")}</td>
-                      <td className="mono">{money(report.cashflow.inflow)}</td>
-                    </tr>
-                    <tr>
-                      <td>{t("finance.outflow")}</td>
-                      <td className="mono">{money(report.cashflow.outflow)}</td>
-                    </tr>
-                    <tr className="total">
-                      <td>{t("finance.closing")}</td>
-                      <td className="mono">{money(report.cashflow.closing)}</td>
+                      ))
+                    )}
+                    <tr className="closing">
+                      <td className="mono">{bankDate(report.to)}</td>
+                      <td>{t("finance.closingRow")}</td>
+                      <td className="num mono">{money(report.cashflow.outflow)}</td>
+                      <td className="num mono">{money(report.cashflow.inflow)}</td>
+                      <td className="num mono saldo">{money(report.cashflow.closing)}</td>
+                      <td></td>
                     </tr>
                   </tbody>
                 </table>
-              </>
+              </div>
             ) : null}
           </section>
         </div>

@@ -350,17 +350,56 @@ legend { font-weight: 500; padding: 0; margin-bottom: 4px; }
   background: #fff;
 }
 .period-switch { display: flex; flex-wrap: wrap; gap: 8px; }
-.mutasi-split {
+.mutasi-entry {
   display: grid;
-  grid-template-columns: minmax(280px, 38%) minmax(0, 1fr);
-  gap: 16px;
-  align-items: stretch;
+  grid-template-columns: 150px minmax(180px, 1.4fr) 150px 160px auto;
+  gap: 12px;
+  align-items: end;
 }
 .mutasi-form,
 .mutasi-list {
-  min-height: 420px;
   border: 1px solid var(--ink);
 }
+.mutasi-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: end;
+  justify-content: space-between;
+}
+.mutasi-toolbar .field-block { min-width: 180px; }
+.bank-mutasi {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.bank-mutasi th,
+.bank-mutasi td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+.bank-mutasi th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.bank-mutasi th.num,
+.bank-mutasi td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bank-mutasi td.saldo { font-weight: 500; }
+.bank-mutasi tr.opening td,
+.bank-mutasi tr.closing td {
+  font-weight: 500;
+  border-bottom-color: var(--ink);
+}
+.bank-mutasi tbody tr:hover td { background: var(--hover); }
+.bank-mutasi .row-actions { justify-content: flex-end; }
 .finance-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -546,7 +585,7 @@ table.data .sort-btn:hover { color: var(--ink); }
   .login-panel { border-left: 0; border-top: 1px solid var(--line); padding: 28px 20px 48px; }
   .login-copy { padding: 28px 20px; }
   .login-title { font-size: 40px; margin-top: 12px; }
-  .role-list li, .desk-grid, .company-lead, .verify-grid, .form-grid, .facts, .balance-split, .mutasi-split { grid-template-columns: 1fr; }
+  .role-list li, .desk-grid, .company-lead, .verify-grid, .form-grid, .facts, .balance-split, .mutasi-entry { grid-template-columns: 1fr; }
   .app-shell { grid-template-columns: 1fr; }
   .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .side nav { flex-direction: row; flex-wrap: wrap; }
