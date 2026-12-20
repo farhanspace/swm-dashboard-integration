@@ -1,0 +1,68 @@
+name: Deploy Cloudflare Worker
+
+# Builds the Next.js app with OpenNext and deploys it to Cloudflare Workers
+# (worker "swm-fill-log": https://swm-fill-log.ecomiraicode.workers.dev).
+#
+# Required repository secret (Settings -> Secrets and variables -> Actions):
+#   CLOUDFLARE_API_TOKEN - Cloudflare API token with "Edit Cloudflare Workers"
+#                          (Workers Scripts: Edit, Workers KV/D1/R2 as needed).
+# The account ID below is not a secret (it is already public in wrangler.jsonc
+# as R2_ACCOUNT_ID). Runtime secrets such as AUTH_SECRET and R2 keys live in the
+# Worker's Cloudflare dashboard settings and are kept across deploys; D1 schema
+# changes (cloudflare/app-schema.sql) are applied manually with wrangler d1 execute.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and deploy to Cloudflare Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # NEXT_PUBLIC_* values are inlined at build time, so they must be set here
+      # as well as in wrangler.jsonc vars.
+      NEXT_PUBLIC_DEMO_LOGIN: "true"
+      CLOUDFLARE_ACCOUNT_ID: 13f1c4494141d68a49f23febae102e28
+      # Build-time SQLite URL for Prisma client generation, typecheck and the
+      # OpenNext build. Runtime uses the Cloudflare D1 binding instead.
+      DATABASE_URL: file:./dev.db
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build for Cloudflare Workers
+        run: npx opennextjs-cloudflare build
+
+      - name: Deploy to Cloudflare Workers
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Smoke test
+        run: curl -fsS --retry 5 --retry-delay 5 https://swm-fill-log.ecomiraicode.workers.dev/api/health

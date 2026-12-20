@@ -83,6 +83,9 @@ function cloudflareD1(): { db: D1Binding; scope: object } | null {
 }
 
 function currentClient() {
+  // Local `next dev` uses the SQLite dev database. Cloudflare D1 is used by
+  // the deployed Worker (production builds run with NODE_ENV=production).
+  if (process.env.NODE_ENV !== "production") return localClient();
   const binding = cloudflareD1();
   if (!binding) return localClient();
   const cached = d1Clients.get(binding.scope);

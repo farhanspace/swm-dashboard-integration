@@ -5,7 +5,7 @@ import { hashPassword } from "../lib/password";
 
 function defaultMonitorBaseUrl() {
   const fromEnv = (process.env.MONITOR_SWM_URL || process.env.URL || process.env.DEPLOY_PRIME_URL || "").replace(/\/+$/, "");
-  return fromEnv || "https://swm-fill-log.swm-fill-log.workers.dev";
+  return fromEnv || "https://swm-fill-log.ecomiraicode.workers.dev";
 }
 
 async function main() {
