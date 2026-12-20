@@ -358,8 +358,11 @@ legend { font-weight: 500; padding: 0; margin-bottom: 4px; }
 }
 .mutasi-form,
 .mutasi-list {
+  min-width: 0;
   border: 1px solid var(--ink);
 }
+.mutasi-list .field { max-width: 240px; }
+.mutasi-list .form-grid .field { max-width: none; }
 .mutasi-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -393,6 +396,9 @@ legend { font-weight: 500; padding: 0; margin-bottom: 4px; }
   white-space: nowrap;
 }
 .bank-mutasi td.saldo { font-weight: 500; }
+.bank-mutasi td:first-child,
+.bank-mutasi th:first-child,
+.bank-mutasi td:nth-child(2) { white-space: nowrap; }
 .bank-mutasi tr.opening td,
 .bank-mutasi tr.closing td {
   font-weight: 500;
