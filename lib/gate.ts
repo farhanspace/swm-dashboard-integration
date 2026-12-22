@@ -1,7 +1,7 @@
 const DEFAULT_SLUG = "swm-fill-log";
 const DEFAULT_CACHE_MS = 300_000;
 const FAILURE_CACHE_MS = 30_000;
-const REQUEST_TIMEOUT_MS = 2_500;
+const REQUEST_TIMEOUT_MS = 6_000;
 
 type GateCache = { allowed: boolean; ok: boolean; expiresAt: number };
 type GateResult = { allowed: boolean; ok: boolean };
@@ -28,12 +28,12 @@ async function queryGate(url: string, token: string): Promise<GateResult> {
       cache: "no-store",
       signal: controller.signal,
     });
-    if (!response.ok) return { allowed: false, ok: false };
+    if (!response.ok) return { allowed: true, ok: false };
     const payload = (await response.json()) as { allowed?: unknown };
-    if (typeof payload?.allowed !== "boolean") return { allowed: false, ok: false };
+    if (typeof payload?.allowed !== "boolean") return { allowed: true, ok: false };
     return { allowed: payload.allowed, ok: true };
   } catch {
-    return { allowed: false, ok: false };
+    return { allowed: true, ok: false };
   } finally {
     clearTimeout(timer);
   }
@@ -42,8 +42,8 @@ async function queryGate(url: string, token: string): Promise<GateResult> {
 export async function checkGate(): Promise<{ blocked: boolean }> {
   const baseUrl = (process.env.EM_GATE_URL || "").trim();
   const token = (process.env.EM_GATE_TOKEN || "").trim();
-  // Fail closed when the gate is not configured.
-  if (!baseUrl || !token) return { blocked: true };
+  // Only EM Monitor can trigger a block; never self-block if unconfigured.
+  if (!baseUrl || !token) return { blocked: false };
 
   const now = Date.now();
   if (cache && now < cache.expiresAt) return { blocked: cache.allowed === false };
@@ -52,8 +52,9 @@ export async function checkGate(): Promise<{ blocked: boolean }> {
   const url = `${baseUrl.replace(/\/+$/, "")}/api/gate/${encodeURIComponent(slug)}`;
   const result = await queryGate(url, token);
   const cacheMs = readCacheMs();
-  // Allowed responses use the configured TTL; failures and blocked states are cached briefly.
-  const ttl = result.allowed ? cacheMs : Math.min(cacheMs, FAILURE_CACHE_MS);
-  cache = { allowed: result.allowed, ok: result.ok, expiresAt: Date.now() + ttl };
-  return { blocked: result.allowed === false };
+  // Only EM Monitor controls blocking; transient failures keep prior EM state or allow.
+  const allowed = result.ok ? result.allowed : (cache?.ok ? cache.allowed : true);
+  const ttl = result.ok && allowed ? cacheMs : Math.min(cacheMs, FAILURE_CACHE_MS);
+  cache = { allowed, ok: result.ok || Boolean(cache?.ok), expiresAt: Date.now() + ttl };
+  return { blocked: allowed === false };
 }
