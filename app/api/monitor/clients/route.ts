@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
+import { ApiError } from "@/lib/errors";
+import { normalizeSafeBaseUrl } from "@/lib/safe-url";
 
 function toDto(row: {
   id: string;
@@ -40,7 +42,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    await requireUser(["monitor", "admin"]);
+    await requireUser(["admin"]);
     const body = z
       .object({
         name: z.string().trim().min(2).max(80),
@@ -49,10 +51,12 @@ export async function POST(request: Request) {
         active: z.boolean().optional().default(true),
       })
       .parse(await request.json());
+    const baseUrl = normalizeSafeBaseUrl(body.baseUrl);
+    if (!baseUrl) throw new ApiError(400, "VALIDATION");
     const row = await prisma.monitoredClient.create({
       data: {
         name: body.name,
-        baseUrl: body.baseUrl.replace(/\/+$/, ""),
+        baseUrl,
         apiKey: body.apiKey,
         active: body.active,
       },

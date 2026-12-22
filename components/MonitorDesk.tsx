@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
-import { DEMO_API_KEY } from "@/lib/demo";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field, StatusMark } from "./ui";
 
@@ -27,7 +26,7 @@ export function MonitorDesk() {
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [name, setName] = useState("SWM");
   const [baseUrl, setBaseUrl] = useState("");
-  const [apiKey, setApiKey] = useState(DEMO_API_KEY);
+  const [apiKey, setApiKey] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [probing, setProbing] = useState<string | null>(null);
@@ -57,7 +56,7 @@ export function MonitorDesk() {
         method: "POST",
         body: JSON.stringify({ name, baseUrl, apiKey }),
       });
-      setApiKey(DEMO_API_KEY);
+      setApiKey("");
       await load();
     } catch (err) {
       setError(err instanceof ClientError ? err.code : "SERVER");

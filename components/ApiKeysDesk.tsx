@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
-import { DEMO_API_KEY } from "@/lib/demo";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field } from "./ui";
 
@@ -91,11 +90,6 @@ export function ApiKeysDesk() {
         <p className="field-hint mono">GET /api/health</p>
         <p className="field-hint mono">GET /api/v1/monitoring/profit?month=YYYY-MM</p>
         <p className="field-hint">{t("apikeys.headerHint")}</p>
-        {process.env.NEXT_PUBLIC_DEMO_LOGIN === "true" ? (
-          <p className="field-hint">
-            {t("apikeys.trialKey")}: <span className="mono">{DEMO_API_KEY}</span>
-          </p>
-        ) : null}
       </div>
       <form className="row" onSubmit={(event) => void create(event)}>
         <Field label={t("apikeys.name")}>

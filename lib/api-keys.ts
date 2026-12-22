@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { ApiError } from "./errors";
 
 const PREFIX = "swm_";
+const LAST_USED_THROTTLE_MS = 60_000;
 
 export function hashApiKey(raw: string) {
   return createHash("sha256").update(raw).digest("hex");
@@ -65,6 +66,9 @@ export async function requireApiKey(request: Request) {
   if (!raw.startsWith(PREFIX) || raw.length < 20) throw new ApiError(401, "UNAUTHORIZED");
   const row = await prisma.apiKey.findUnique({ where: { keyHash: hashApiKey(raw) } });
   if (!row || row.revokedAt) throw new ApiError(401, "UNAUTHORIZED");
-  await prisma.apiKey.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } });
+  const lastUsed = row.lastUsedAt?.getTime() ?? 0;
+  if (!lastUsed || Date.now() - lastUsed > LAST_USED_THROTTLE_MS) {
+    await prisma.apiKey.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } }).catch(() => undefined);
+  }
   return row;
 }
