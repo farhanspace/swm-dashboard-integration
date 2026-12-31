@@ -25,11 +25,12 @@ export function LocaleTools() {
       </button>
       <button
         type="button"
-        className="btn icon-btn"
+        className="btn theme-btn"
         aria-label={nextTheme === "dark" ? t("theme.toDark") : t("theme.toLight")}
         onClick={() => setTheme(nextTheme)}
       >
         {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+        <span>{theme === "dark" ? t("theme.dark") : t("theme.light")}</span>
       </button>
     </div>
   );
