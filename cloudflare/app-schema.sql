@@ -97,6 +97,7 @@ CREATE TABLE "FillReport" (
     "shift" INTEGER NOT NULL,
     "notes" TEXT NOT NULL,
     "operatorId" TEXT NOT NULL,
+    "verified" BOOLEAN NOT NULL DEFAULT false,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "FillReport_operatorId_fkey" FOREIGN KEY ("operatorId") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
@@ -158,6 +159,8 @@ CREATE TABLE "MonthValidation" (
     "verifiedById" TEXT,
     "verifiedAt" DATETIME,
     "note" TEXT,
+    "recapPdf" TEXT,
+    "recapSentAt" DATETIME,
     "updatedAt" DATETIME NOT NULL
 );
 

@@ -56,7 +56,10 @@ export async function GET(request: Request) {
         shift: report.shift,
         notes: report.notes,
         operatorName: report.operator.name,
+        verified: report.verified,
       })),
+      recapUrl: row?.recapPdf && (user.role !== "hospital_management" || row.recapSentAt) ? `/api/files/${row.recapPdf}` : null,
+      recapSentAt: row?.recapSentAt?.toISOString() ?? null,
       events: events.map((event) => ({
         id: event.id,
         action: event.action === "revoked" ? "revoked" : "verified",

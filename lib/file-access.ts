@@ -1,9 +1,24 @@
 import { prisma } from "./prisma";
+import { findHospitalContract } from "./hospital-contract";
 
-type Reader = { id: string; role: string };
+type Reader = { id: string; role: string; hospitalName?: string | null };
 
 function urlOf(name: string) {
   return `/api/files/${name}`;
+}
+
+async function hospitalCanReadContract(user: Reader, name: string) {
+  const contracts = await prisma.supplyContract.findMany({
+    where: { OR: [{ signatureFile: name }, { sourcePdf: name }, { signedPdf: name }] },
+  });
+  if (contracts.length === 0) return false;
+  if (contracts.some((row) => row.hospitalId === user.id)) return true;
+  const months = [...new Set(contracts.map((row) => row.month))];
+  for (const month of months) {
+    const visible = await findHospitalContract({ id: user.id, hospitalName: user.hospitalName ?? null }, month);
+    if (visible && (visible.sourcePdf === name || visible.signedPdf === name || visible.signatureFile === name)) return true;
+  }
+  return false;
 }
 
 export async function canReadFile(user: Reader, name: string) {
@@ -34,18 +49,16 @@ export async function canReadFile(user: Reader, name: string) {
     return owned?.ownerId === user.id || Boolean(batch || summary || check || report);
   }
   if (user.role === "hospital_management") {
-    const [batch, summary, check, contract] = await Promise.all([
+    const [batch, summary, check, contract, recap] = await Promise.all([
       prisma.fillingBatch.findFirst({ where: { OR: [{ photoName: name }, { photoUrl: url }] } }),
       prisma.shiftSummary.findFirst({ where: { OR: [{ photoName: name }, { photoUrl: url }] } }),
       prisma.machineCheck.findFirst({ where: { OR: [{ photoName: name }, { photoUrl: url }] } }),
-      prisma.supplyContract.findFirst({
-        where: {
-          hospitalId: user.id,
-          OR: [{ signatureFile: name }, { sourcePdf: name }, { signedPdf: name }],
-        },
+      hospitalCanReadContract(user, name),
+      prisma.monthValidation.findFirst({
+        where: { recapPdf: name, recapSentAt: { not: null } },
       }),
     ]);
-    return Boolean(batch || summary || check || contract);
+    return Boolean(batch || summary || check || contract || recap);
   }
   return false;
 }

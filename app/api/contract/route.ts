@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
 import { contractKey, contractMonth } from "@/lib/contract-month";
+import { findHospitalContract } from "@/lib/hospital-contract";
 import { todayJakarta } from "@/lib/dates";
 import { removeUpload } from "@/lib/uploads";
 
@@ -38,10 +39,7 @@ export async function GET(request: Request) {
     const user = await requireUser(["hospital_management", "company", "admin"]);
     const month = contractMonth.parse(new URL(request.url).searchParams.get("month") ?? todayJakarta().slice(0, 7));
     if (user.role === "hospital_management") {
-      const row = await prisma.supplyContract.findUnique({
-        where: contractKey(user.id, month),
-        include: { hospital: true },
-      });
+      const row = await findHospitalContract(user, month);
       return NextResponse.json({ month, contract: row ? toDto(row) : null });
     }
     const [hospitals, contracts] = await Promise.all([

@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
-import { contractKey, contractMonth } from "@/lib/contract-month";
+import { contractMonth } from "@/lib/contract-month";
+import { findHospitalContract } from "@/lib/hospital-contract";
 import { todayJakarta } from "@/lib/dates";
 import { readUpload, removeUpload, writeUpload } from "@/lib/uploads";
 import { stampSignature } from "@/lib/contract-pdf";
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireUser(["hospital_management"]);
     const body = schema.parse(await request.json());
-    const contract = await prisma.supplyContract.findUnique({ where: contractKey(user.id, body.month) });
+    const contract = await findHospitalContract(user, body.month);
     if (!contract) throw new ApiError(404, "NO_CONTRACT");
     if (!contract.sourcePdf) throw new ApiError(404, "PDF_REQUIRED");
     const source = await readUpload(contract.sourcePdf);
@@ -66,7 +67,7 @@ export async function DELETE(request: Request) {
   try {
     const user = await requireUser(["hospital_management"]);
     const month = contractMonth.parse(new URL(request.url).searchParams.get("month"));
-    const contract = await prisma.supplyContract.findUnique({ where: contractKey(user.id, month) });
+    const contract = await findHospitalContract(user, month);
     if (!contract) throw new ApiError(404, "NO_CONTRACT");
     await prisma.supplyContract.update({
       where: { id: contract.id },

@@ -123,6 +123,7 @@ model FillReport {
   notes          String
   operatorId     String
   operator       User     @relation(fields: [operatorId], references: [id])
+  verified       Boolean  @default(false)
   createdAt      DateTime @default(now())
 
   @@index([workDate])
@@ -185,6 +186,8 @@ model MonthValidation {
   verifiedById String?
   verifiedAt   DateTime?
   note         String?
+  recapPdf     String?
+  recapSentAt  DateTime?
   updatedAt    DateTime  @updatedAt
 }
 

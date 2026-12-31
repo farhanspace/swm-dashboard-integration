@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ClientError } from "@/lib/client";
 import { formatTime, isWorkDate, todayJakarta } from "@/lib/dates";
 import { ContractHeader } from "./ContractHeader";
+import { RecapReview } from "./RecapReview";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field } from "./ui";
 
@@ -103,6 +104,7 @@ export function CompanyContract() {
   return (
     <div className="stack">
       <ContractHeader intro={t("contract.companyIntro")} month={month} pending={pending} onChange={changeMonth} />
+      {validMonth ? <RecapReview month={month} hospital={false} /> : null}
       <ErrorLine code={error} />
       {!validMonth && <p role="status">{t("contract.chooseMonth")}</p>}
       {validMonth && !ready && !error && <p role="status">{t("contract.loading")}</p>}

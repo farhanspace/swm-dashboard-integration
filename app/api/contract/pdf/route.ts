@@ -54,7 +54,42 @@ export async function POST(request: Request) {
         ...(clearSign ? { sourcePdf, signatureFile: null, signedPdf: null, signedAt: null, signedById: null } : {}),
       },
     });
-    if (clearSign && existing?.sourcePdf) await removeUpload(existing.sourcePdf);
+    if (sourcePdf) {
+      const others = await prisma.user.findMany({
+        where: { role: "hospital_management", active: true, id: { not: hospitalId } },
+      });
+      for (const other of others) {
+        const otherKey = contractKey(other.id, month);
+        const otherRow = await prisma.supplyContract.findUnique({ where: otherKey });
+        await prisma.supplyContract.upsert({
+          where: otherKey,
+          create: {
+            hospitalId: other.id,
+            month,
+            title,
+            body: "Kontrak dikirim sebagai PDF.",
+            sourcePdf,
+          },
+          update: {
+            title,
+            sourcePdf,
+            ...(clearSign || otherRow?.sourcePdf !== sourcePdf
+              ? { signatureFile: null, signedPdf: null, signedAt: null, signedById: null }
+              : {}),
+          },
+        });
+        if (otherRow?.signatureFile && (clearSign || otherRow.sourcePdf !== sourcePdf)) await removeUpload(otherRow.signatureFile);
+        if (otherRow?.signedPdf && (clearSign || otherRow.sourcePdf !== sourcePdf)) await removeUpload(otherRow.signedPdf);
+        if (otherRow?.sourcePdf && otherRow.sourcePdf !== sourcePdf) {
+          const stillUsed = await prisma.supplyContract.count({ where: { sourcePdf: otherRow.sourcePdf } });
+          if (stillUsed === 0) await removeUpload(otherRow.sourcePdf);
+        }
+      }
+    }
+    if (clearSign && existing?.sourcePdf) {
+      const stillUsed = await prisma.supplyContract.count({ where: { sourcePdf: existing.sourcePdf } });
+      if (stillUsed === 0) await removeUpload(existing.sourcePdf);
+    }
     if (clearSign && existing?.signatureFile) await removeUpload(existing.signatureFile);
     if (clearSign && existing?.signedPdf) await removeUpload(existing.signedPdf);
     return NextResponse.json({
