@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ClientError } from "@/lib/client";
 import { formatTime, isWorkDate, todayJakarta } from "@/lib/dates";
 import { ContractHeader } from "./ContractHeader";
+import { HospitalMonthVerify } from "./HospitalMonthVerify";
 import { RecapReview } from "./RecapReview";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 import { useI18n } from "./Providers";
@@ -84,6 +85,7 @@ export function HospitalContract() {
     <div className="stack">
       <ContractHeader intro={t("contract.hospitalIntro")} month={month} pending={pending} onChange={changeMonth} />
       {validMonth ? <RecapReview month={month} hospital /> : null}
+      {validMonth ? <HospitalMonthVerify month={month} /> : null}
       <ErrorLine code={error} />
       {!validMonth && <p role="status">{t("contract.chooseMonth")}</p>}
       {validMonth && contract === undefined && !error && <p role="status">{t("contract.loading")}</p>}

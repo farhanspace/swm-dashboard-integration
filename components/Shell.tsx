@@ -24,10 +24,7 @@ const LINKS: Record<Role, { href: string; key: MessageKey }[]> = {
     { href: "/operator/fills", key: "nav.fills" },
     { href: "/operator/machines", key: "nav.machines" },
   ],
-  hospital_management: [
-    { href: "/hospital", key: "nav.verify" },
-    { href: "/hospital/contract", key: "nav.contract" },
-  ],
+  hospital_management: [{ href: "/hospital/contract", key: "nav.contract" }],
   company: [
     { href: "/company", key: "nav.overview" },
     { href: "/company/operations", key: "nav.operations" },

@@ -515,6 +515,18 @@ legend { font-weight: 500; padding: 0; margin-bottom: 4px; }
   background: var(--mark);
   display: block;
 }
+table.data tbody tr.pick { cursor: pointer; }
+table.data tbody tr.pick:hover,
+table.data tbody tr.is-open { background: var(--hover); }
+.machine-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.machine-photos figure { margin: 0; }
+@media (max-width: 860px) {
+  .machine-photos { grid-template-columns: 1fr; }
+}
 
 .table-wrap { overflow-x: auto; scrollbar-gutter: stable; }
 table.data { width: 100%; border-collapse: collapse; font-size: 14px; }

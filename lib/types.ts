@@ -130,7 +130,7 @@ export function homeFor(role: Role) {
     case "operator":
       return "/operator";
     case "hospital_management":
-      return "/hospital";
+      return "/hospital/contract";
     case "company":
       return "/company";
     case "admin":

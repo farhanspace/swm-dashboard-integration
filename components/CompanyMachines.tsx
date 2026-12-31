@@ -15,6 +15,10 @@ type Report = {
   workDate: string;
   compressorHours: number;
   fillerHours: number;
+  compressorPhotoUrl: string;
+  generatorPhotoUrl: string;
+  fillerPhotoUrl: string;
+  meterPhotoUrl: string;
   notes: string;
   operatorName: string;
 };
@@ -39,6 +43,7 @@ export function CompanyMachines() {
   const [loading, setLoading] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey | null>("workDate");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = `${t("machines.title")} · SWM`;
@@ -83,6 +88,7 @@ export function CompanyMachines() {
 
   const sorted = useMemo(() => sortRows(rows, sortKey, sortDir), [rows, sortKey, sortDir]);
   const latest = rows[0] ?? null;
+  const opened = sorted.find((row) => row.id === openId) ?? null;
 
   function onSort(key: SortKey) {
     const next = nextSort(sortKey, sortDir, key);
@@ -95,6 +101,7 @@ export function CompanyMachines() {
       <div>
         <h1 style={{ fontSize: 32, letterSpacing: "-0.02em", fontWeight: 500 }}>{t("machines.title")}</h1>
         <p className="muted">{t("machines.intro")}</p>
+        <p className="muted">{t("machines.open")}</p>
       </div>
       {latest ? (
         <ul className="fact-row">
@@ -151,7 +158,19 @@ export function CompanyMachines() {
               </tr>
             ) : (
               sorted.map((row) => (
-                <tr key={row.id}>
+                <tr
+                  key={row.id}
+                  className={openId === row.id ? "pick is-open" : "pick"}
+                  tabIndex={0}
+                  aria-expanded={openId === row.id}
+                  onClick={() => setOpenId(row.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setOpenId(row.id);
+                    }
+                  }}
+                >
                   <td className="mono">{row.workDate}</td>
                   <td>{row.operatorName}</td>
                   <td className="num mono">{row.compressorHours}</td>
@@ -173,6 +192,36 @@ export function CompanyMachines() {
           </tbody>
         </table>
       </div>
+      {opened ? (
+        <section className="stack">
+          <div className="spread">
+            <h2 style={{ fontSize: 22, fontWeight: 500 }}>{t("machines.photos")}</h2>
+            <button type="button" className="btn" onClick={() => setOpenId(null)}>
+              {t("machines.close")}
+            </button>
+          </div>
+          <p className="muted">
+            <span className="mono">{opened.workDate}</span> · {opened.operatorName}
+          </p>
+          <div className="machine-photos">
+            {(
+              [
+                ["machineRun.compressorPhoto", opened.compressorPhotoUrl],
+                ["machineRun.generatorPhoto", opened.generatorPhotoUrl],
+                ["machineRun.fillerPhoto", opened.fillerPhotoUrl],
+                ["machineRun.meterPhoto", opened.meterPhotoUrl],
+              ] as const
+            ).map(([label, url]) => (
+              <figure key={label} className="stack">
+                <figcaption className="field-label">{t(label)}</figcaption>
+                <a href={url} target="_blank" rel="noreferrer">
+                  <img className="proof" src={url} alt={t(label)} />
+                </a>
+              </figure>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
