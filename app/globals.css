@@ -113,12 +113,9 @@ h1, h2, h3, p { margin: 0; }
 
 .brand { display: flex; align-items: center; text-decoration: none; }
 .brand-logo { display: block; width: min(220px, 100%); height: auto; }
-html:not(.dark) .side .brand {
-  width: fit-content;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: #161310;
-}
+.brand-logo-on-light { display: none; }
+html:not(.dark) .side .brand-logo-on-dark { display: none; }
+html:not(.dark) .side .brand-logo-on-light { display: block; }
 
 .nav-link {
   display: flex;

@@ -7,7 +7,8 @@ import { useI18n } from "./Providers";
 export function Brand() {
   return (
     <span className="brand">
-      <img className="brand-logo" src="/swmmedical-logo.png" alt="SWM Medical" width={220} height={72} />
+      <img className="brand-logo brand-logo-on-dark" src="/swmmedical-logo.png" alt="SWM Medical" width={220} height={72} />
+      <img className="brand-logo brand-logo-on-light" src="/swmmedical-logo-light.png" alt="" width={220} height={72} />
     </span>
   );
 }
