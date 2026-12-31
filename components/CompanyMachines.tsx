@@ -9,6 +9,7 @@ import { nextSort, sortRows, type SortDir } from "@/lib/sort-rows";
 import { ReportExports } from "./ReportExports";
 import { SortableTh } from "./SortableTh";
 import { useI18n } from "./Providers";
+import { DateField } from "./DateField";
 import { ErrorLine, Field, StatusMark } from "./ui";
 
 type Report = {
@@ -131,10 +132,10 @@ export function CompanyMachines() {
       ) : null}
       <div className="row">
         <Field label={t("ops.from")}>
-          <input className="field" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          <DateField value={from} onChange={setFrom} />
         </Field>
         <Field label={t("ops.to")}>
-          <input className="field" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          <DateField value={to} onChange={setTo} />
         </Field>
         <ReportExports report="machines" from={from} to={to} />
       </div>

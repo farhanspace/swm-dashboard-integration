@@ -11,6 +11,7 @@ import { MachineDutyNotice, type MachineDuty } from "./MachineDutyNotice";
 import { PhotoField, Proof, type PhotoValue } from "./PhotoField";
 import { useI18n } from "./Providers";
 import { useSession } from "./Shell";
+import { DateField } from "./DateField";
 import { ErrorLine, Field, StatusMark } from "./ui";
 import { useDay } from "./useDay";
 
@@ -236,15 +237,9 @@ export function OperatorDesk() {
           </p>
         </div>
         <div className="stack" style={{ alignItems: "flex-end" }}>
-          <label className="field-block" style={{ width: 180 }}>
+          <label className="field-block">
             <span className="field-label">{t("common.date")}</span>
-            <input
-              className="field"
-              type="date"
-              max={data.today}
-              value={data.date}
-              onChange={(event) => event.target.value && setDate(event.target.value)}
-            />
+            <DateField max={data.today} value={data.date} onChange={(value) => value && setDate(value)} />
           </label>
           <StatusMark tone="ok">{t(shiftKey(shift))}</StatusMark>
         </div>

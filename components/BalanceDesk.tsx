@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
 import { todayJakarta } from "@/lib/dates";
 import { CloseBooks } from "./CloseBooks";
+import { DateField } from "./DateField";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field } from "./ui";
 
@@ -60,7 +61,7 @@ export function BalanceDesk() {
         <p className="muted">{t("finance.balanceIntro")}</p>
       </div>
       <Field label={t("finance.position")}>
-        <input className="field" type="date" value={asOf} onChange={(event) => event.target.value && setAsOf(event.target.value)} />
+        <DateField value={asOf} onChange={(value) => value && setAsOf(value)} />
       </Field>
       <ErrorLine code={error} />
       {report ? (

@@ -6,6 +6,7 @@ import { COMPANY_STEP_LABEL, GAS_LABEL, PHASE_LABEL, STATUS_LABEL } from "@/lib/
 import { isShift, shiftKey } from "@/lib/shifts";
 import type { BatchDto, MachineCheckDto, SummaryDto } from "@/lib/types";
 import { companySequence } from "@/lib/workflow";
+import { DateField } from "./DateField";
 import { useI18n } from "./Providers";
 import { ErrorLine, StatusMark } from "./ui";
 import { useDay } from "./useDay";
@@ -131,9 +132,9 @@ export function CompanyDesk() {
       </div>
 
       <div className="row no-print">
-        <label className="field-block" style={{ width: 180 }}>
+        <label className="field-block">
           <span className="field-label">{t("common.date")}</span>
-          <input className="field" type="date" max={data.today} value={data.date} onChange={(event) => event.target.value && setDate(event.target.value)} />
+          <DateField max={data.today} value={data.date} onChange={(value) => value && setDate(value)} />
         </label>
         <label className="field-block" style={{ width: 160 }}>
           <span className="field-label">{t("common.shift")}</span>

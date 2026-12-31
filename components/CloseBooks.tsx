@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
 import { formatDate, todayJakarta } from "@/lib/dates";
 import { useI18n } from "./Providers";
+import { DateField } from "./DateField";
 import { ErrorLine, Field } from "./ui";
 
 export function CloseBooks({
@@ -43,7 +44,7 @@ export function CloseBooks({
       <p className="field-hint">{closedThrough ? t("finance.closed", { date: formatDate(closedThrough, lang) }) : t("finance.openBooks")}</p>
       <ErrorLine code={error} />
       <Field label={t("finance.closeDate")}>
-        <input className="field" type="date" required value={through} onChange={(event) => setThrough(event.target.value)} />
+        <DateField required min={closedThrough ?? undefined} value={through} onChange={(value) => value && setThrough(value)} />
       </Field>
       <button className="btn btn-primary" type="submit" disabled={pending} style={{ alignSelf: "start" }}>
         {pending ? t("action.saving") : t("finance.closeAction")}

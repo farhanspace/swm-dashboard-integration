@@ -5,6 +5,7 @@ import { api, ClientError } from "@/lib/client";
 import { todayJakarta } from "@/lib/dates";
 import { type CashMovement, type JournalEntry } from "@/lib/finance";
 import { CloseBooks } from "./CloseBooks";
+import { DateField } from "./DateField";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field } from "./ui";
 import type { MessageKey } from "@/lib/i18n";
@@ -378,7 +379,7 @@ export function FinanceDesk() {
       </div>
       {tab !== "mutasi" && tab === "balance" ? (
         <Field label={t("finance.position")}>
-          <input className="field" type="date" value={asOf} onChange={(event) => event.target.value && setAsOf(event.target.value)} />
+          <DateField value={asOf} onChange={(value) => value && setAsOf(value)} />
         </Field>
       ) : null}
       {tab !== "mutasi" && tab !== "balance" ? (
@@ -398,10 +399,10 @@ export function FinanceDesk() {
           ) : (
             <div className="form-grid">
               <Field label={t("finance.from")}>
-                <input className="field" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+                <DateField value={from} onChange={setFrom} />
               </Field>
               <Field label={t("finance.to")}>
-                <input className="field" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+                <DateField value={to} onChange={setTo} />
               </Field>
             </div>
           )}
@@ -414,7 +415,7 @@ export function FinanceDesk() {
             <h2 style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>{editingId ? t("finance.editMutasi") : t("finance.addMutasi")}</h2>
             <div className="mutasi-entry">
               <Field label={t("finance.date")}>
-                <input className="field" type="date" required value={entryDate} onChange={(event) => setEntryDate(event.target.value)} />
+                <DateField required min={report?.closedThrough ? dayAfter(report.closedThrough) : undefined} value={entryDate} onChange={setEntryDate} />
               </Field>
               <Field label={t("finance.memo")}>
                 <input className="field" value={memo} required onChange={(event) => setMemo(event.target.value)} />
@@ -479,10 +480,10 @@ export function FinanceDesk() {
             ) : (
               <div className="form-grid">
                 <Field label={t("finance.from")}>
-                  <input className="field" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+                  <DateField value={from} onChange={setFrom} />
                 </Field>
                 <Field label={t("finance.to")}>
-                  <input className="field" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+                  <DateField value={to} onChange={setTo} />
                 </Field>
               </div>
             )}
@@ -643,7 +644,7 @@ export function FinanceDesk() {
             <h2 style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>{editingId ? t("finance.editIncome") : t("finance.addIncome")}</h2>
             <div className="form-grid">
               <Field label={t("finance.date")}>
-                <input className="field" type="date" required value={entryDate} onChange={(event) => setEntryDate(event.target.value)} />
+                <DateField required min={report?.closedThrough ? dayAfter(report.closedThrough) : undefined} value={entryDate} onChange={setEntryDate} />
               </Field>
               <Field label={t("finance.incomeKind")}>
                 <select className="field" value={incomeKind} onChange={(event) => setIncomeKind(event.target.value)}>
@@ -813,7 +814,7 @@ export function FinanceDesk() {
           <h2 style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>{editingId ? t("finance.editBalance") : t("finance.addBalance")}</h2>
           <div className="form-grid">
             <Field label={t("finance.date")}>
-              <input className="field" type="date" required value={entryDate} onChange={(event) => setEntryDate(event.target.value)} />
+              <DateField required min={report?.closedThrough ? dayAfter(report.closedThrough) : undefined} value={entryDate} onChange={setEntryDate} />
             </Field>
             <Field label={t("finance.balanceKind")}>
               <select className="field" value={balanceKind} onChange={(event) => setBalanceKind(event.target.value)}>
