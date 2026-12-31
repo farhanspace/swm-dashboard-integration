@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
-import { formatDate, todayJakarta } from "@/lib/dates";
+import { todayJakarta } from "@/lib/dates";
 import { shiftKey } from "@/lib/shifts";
+import { DateField } from "./DateField";
 import { MachineDutyNotice, type MachineDuty } from "./MachineDutyNotice";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field } from "./ui";
@@ -24,7 +25,7 @@ type Report = {
 const COUNTS = ["0", "1", "2", "3", "4", "5"];
 
 export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embedded?: boolean }) {
-  const { lang, t } = useI18n();
+  const { t } = useI18n();
   const [reports, setReports] = useState<Report[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -36,24 +37,25 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
   const [notes, setNotes] = useState("");
   const [duty, setDuty] = useState<MachineDuty | null>(null);
   const today = todayJakarta();
+  const [date, setDate] = useState(today);
 
-  async function load() {
-    const result = await api<{ reports: Report[] }>("/api/fill-reports");
+  async function load(nextDate = date) {
+    const result = await api<{ reports: Report[] }>(`/api/fill-reports?date=${nextDate}`);
     setReports(result.reports);
   }
 
   useEffect(() => {
     if (!embedded) document.title = `${t("fill.title")} · SWM`;
-    void load().catch((err: unknown) => setError(err instanceof ClientError ? err.code : "SERVER"));
+    void load(date).catch((err: unknown) => setError(err instanceof ClientError ? err.code : "SERVER"));
     if (canFile) {
-      void api<{ duty: MachineDuty | null }>("/api/machine-reports")
+      void api<{ duty: MachineDuty | null }>(`/api/machine-reports?date=${date}`)
         .then((result) => {
           setDuty(result.duty);
           if (result.duty) setShift(String(result.duty.shift));
         })
         .catch((err: unknown) => setError(err instanceof ClientError ? err.code : "SERVER"));
     }
-  }, [canFile, embedded, t]);
+  }, [canFile, date, embedded, t]);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -76,15 +78,15 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
     try {
       await api("/api/fill-reports", {
         method: "POST",
-        body: JSON.stringify({ startTime, endTime, cylinders6, cylinders1, shift: Number(shift), notes: notes.trim() }),
+        body: JSON.stringify({ startTime, endTime, cylinders6, cylinders1, shift: Number(shift), notes: notes.trim(), workDate: date }),
       });
       setStartTime("");
       setEndTime("");
       setCount6("");
       setCount1("");
       setNotes("");
-      await load();
-      const next = await api<{ duty: MachineDuty | null }>("/api/machine-reports");
+      await load(date);
+      const next = await api<{ duty: MachineDuty | null }>(`/api/machine-reports?date=${date}`);
       setDuty(next.duty);
       if (next.duty) setShift(String(next.duty.shift));
       window.dispatchEvent(new Event("swm-warnings"));
@@ -110,7 +112,7 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
       {canFile && duty?.startDone ? (
         <form className="stack" onSubmit={(event) => void save(event)}>
           <Field label={t("fill.date")}>
-            <input className="field" value={formatDate(today, lang)} readOnly />
+            <DateField required max={today} value={date} onChange={(value) => value && setDate(value)} />
           </Field>
           <div className="form-grid">
             <Field label={t("fill.start")}>

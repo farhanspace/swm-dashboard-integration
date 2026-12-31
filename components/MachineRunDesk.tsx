@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
-import { formatDate, todayJakarta } from "@/lib/dates";
+import { todayJakarta } from "@/lib/dates";
 import { shiftKey } from "@/lib/shifts";
+import { DateField } from "./DateField";
 import { MachineDutyNotice, type MachineDuty } from "./MachineDutyNotice";
 import { PhotoField, Proof, type PhotoValue } from "./PhotoField";
 import { useI18n } from "./Providers";
@@ -25,7 +26,7 @@ type Report = {
 };
 
 export function MachineRunDesk({ canFile, embedded = false }: { canFile: boolean; embedded?: boolean }) {
-  const { lang, t } = useI18n();
+  const { t } = useI18n();
   const [reports, setReports] = useState<Report[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -39,9 +40,10 @@ export function MachineRunDesk({ canFile, embedded = false }: { canFile: boolean
   const [phase, setPhase] = useState<"start" | "end">("start");
   const [duty, setDuty] = useState<MachineDuty | null>(null);
   const today = todayJakarta();
+  const [date, setDate] = useState(today);
 
-  async function load() {
-    const result = await api<{ reports: Report[]; duty: MachineDuty | null }>("/api/machine-reports");
+  async function load(nextDate = date) {
+    const result = await api<{ reports: Report[]; duty: MachineDuty | null }>(`/api/machine-reports?date=${nextDate}`);
     setReports(result.reports);
     setDuty(result.duty);
     if (result.duty?.startDone && !result.duty.endDone) setPhase("end");
@@ -50,8 +52,8 @@ export function MachineRunDesk({ canFile, embedded = false }: { canFile: boolean
 
   useEffect(() => {
     if (!embedded) document.title = `${t("machineRun.title")} · SWM`;
-    void load().catch((err: unknown) => setError(err instanceof ClientError ? err.code : "SERVER"));
-  }, [embedded, t]);
+    void load(date).catch((err: unknown) => setError(err instanceof ClientError ? err.code : "SERVER"));
+  }, [date, embedded, t]);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -87,6 +89,7 @@ export function MachineRunDesk({ canFile, embedded = false }: { canFile: boolean
           meterPhotoUrl: meterPhoto.url,
           notes: notes.trim(),
           phase,
+          workDate: date,
         }),
       });
       setCompressorHours("");
@@ -120,7 +123,7 @@ export function MachineRunDesk({ canFile, embedded = false }: { canFile: boolean
       {canFile ? (
         <form className="stack" onSubmit={(event) => void save(event)}>
           <Field label={t("fill.date")}>
-            <input className="field" value={formatDate(today, lang)} readOnly />
+            <DateField required max={today} value={date} onChange={(value) => value && setDate(value)} />
           </Field>
           <Field label={t("machineRun.phase")}>
             <select className="field" value={phase} onChange={(event) => setPhase(event.target.value === "end" ? "end" : "start")}>

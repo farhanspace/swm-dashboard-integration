@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
 import { assertPhoto, requireMachinePhase } from "@/lib/ops";
-import { todayJakarta } from "@/lib/dates";
+import { isOpenOperatorDate, isWorkDate, todayJakarta } from "@/lib/dates";
 import { isShift } from "@/lib/shifts";
 
 const hours = z.number().finite().min(0).max(100000);
@@ -19,6 +19,7 @@ const schema = z.object({
   meterPhotoUrl: z.string().min(1),
   notes: z.string().trim().min(1).max(500),
   phase: z.enum(["start", "end"]),
+  workDate: z.string().optional(),
 });
 
 function toDto(row: {
@@ -59,34 +60,39 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const from = url.searchParams.get("from");
     const to = url.searchParams.get("to");
+    const date = url.searchParams.get("date");
     const ranged = Boolean(from && to);
     if (ranged && (user.role === "company" || user.role === "admin")) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(from!) || !/^\d{4}-\d{2}-\d{2}$/.test(to!) || from! > to!) {
         throw new ApiError(400, "DATE_RANGE");
       }
     }
+    if (date && user.role === "operator" && !isOpenOperatorDate(date)) {
+      throw new ApiError(400, isWorkDate(date) ? "DATE_FUTURE" : "VALIDATION");
+    }
     const rows = await prisma.machineReport.findMany({
       where: {
         ...(user.role === "operator" ? { operatorId: user.id } : {}),
+        ...(user.role === "operator" && date ? { workDate: date } : {}),
         ...(ranged && (user.role === "company" || user.role === "admin") ? { workDate: { gte: from!, lte: to! } } : {}),
       },
       include: { operator: true },
       orderBy: [{ workDate: "desc" }, { createdAt: "desc" }],
       take: ranged ? 500 : 40,
     });
-    const today = todayJakarta();
+    const dutyDate = date && user.role === "operator" ? date : todayJakarta();
     const shift = user.shiftAssignment;
     let duty = null;
     if (user.role === "operator" && isShift(shift)) {
-      const todayRows = await prisma.machineReport.findMany({
-        where: { operatorId: user.id, workDate: today, shift },
+      const dayRows = await prisma.machineReport.findMany({
+        where: { operatorId: user.id, workDate: dutyDate, shift },
         select: { phase: true },
       });
-      const fills = await prisma.fillReport.count({ where: { operatorId: user.id, workDate: today, shift } });
+      const fills = await prisma.fillReport.count({ where: { operatorId: user.id, workDate: dutyDate, shift } });
       duty = {
         shift,
-        startDone: todayRows.some((row) => row.phase === "start"),
-        endDone: todayRows.some((row) => row.phase === "end"),
+        startDone: dayRows.some((row) => row.phase === "start"),
+        endDone: dayRows.some((row) => row.phase === "end"),
         hasFill: fills > 0,
       };
     }
@@ -101,8 +107,10 @@ export async function POST(request: Request) {
     const user = await requireUser(["operator"]);
     if (!isShift(user.shiftAssignment)) throw new ApiError(400, "WRONG_SHIFT");
     const body = schema.parse(await request.json());
+    const workDate = body.workDate ?? todayJakarta();
+    if (!isOpenOperatorDate(workDate)) throw new ApiError(400, isWorkDate(workDate) ? "DATE_FUTURE" : "VALIDATION");
     if (body.phase === "end") {
-      await requireMachinePhase(user.id, todayJakarta(), user.shiftAssignment, "start");
+      await requireMachinePhase(user.id, workDate, user.shiftAssignment, "start");
     }
     const compressor = await assertPhoto(body.compressorPhotoUrl, user);
     const generator = await assertPhoto(body.generatorPhotoUrl, user);
@@ -110,7 +118,7 @@ export async function POST(request: Request) {
     const meter = await assertPhoto(body.meterPhotoUrl, user);
     const row = await prisma.machineReport.create({
       data: {
-        workDate: todayJakarta(),
+        workDate,
         shift: user.shiftAssignment,
         phase: body.phase,
         compressorHours: body.compressorHours,

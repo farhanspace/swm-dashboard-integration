@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
-import { todayJakarta } from "@/lib/dates";
+import { isOpenOperatorDate, isWorkDate, todayJakarta } from "@/lib/dates";
 import { requireMachinePhase } from "@/lib/ops";
 import { isShift } from "@/lib/shifts";
 
@@ -16,6 +16,7 @@ const schema = z.object({
   cylinders1: count,
   shift: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   notes: z.string().trim().min(1).max(500),
+  workDate: z.string().optional(),
 });
 
 function toDto(row: {
@@ -51,7 +52,11 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const from = url.searchParams.get("from");
     const to = url.searchParams.get("to");
+    const date = url.searchParams.get("date");
     const ranged = Boolean(from && to);
+    if (date && user.role === "operator" && !isOpenOperatorDate(date)) {
+      throw new ApiError(400, isWorkDate(date) ? "DATE_FUTURE" : "VALIDATION");
+    }
     if (ranged && (user.role === "company" || user.role === "admin")) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(from!) || !/^\d{4}-\d{2}-\d{2}$/.test(to!) || from! > to!) {
         throw new ApiError(400, "DATE_RANGE");
@@ -60,6 +65,7 @@ export async function GET(request: Request) {
     const rows = await prisma.fillReport.findMany({
       where: {
         ...(user.role === "operator" ? { operatorId: user.id } : {}),
+        ...(user.role === "operator" && date ? { workDate: date } : {}),
         ...(ranged && (user.role === "company" || user.role === "admin") ? { workDate: { gte: from!, lte: to! } } : {}),
       },
       include: { operator: true },
@@ -80,10 +86,12 @@ export async function POST(request: Request) {
     if (body.cylinders6 + body.cylinders1 < 1) throw new ApiError(400, "CYLINDERS_REQUIRED");
     if (!isShift(user.shiftAssignment)) throw new ApiError(400, "WRONG_SHIFT");
     if (body.shift !== user.shiftAssignment) throw new ApiError(400, "WRONG_SHIFT");
-    await requireMachinePhase(user.id, todayJakarta(), user.shiftAssignment, "start");
+    const workDate = body.workDate ?? todayJakarta();
+    if (!isOpenOperatorDate(workDate)) throw new ApiError(400, isWorkDate(workDate) ? "DATE_FUTURE" : "VALIDATION");
+    await requireMachinePhase(user.id, workDate, user.shiftAssignment, "start");
     const row = await prisma.fillReport.create({
       data: {
-        workDate: todayJakarta(),
+        workDate,
         startTime: body.startTime,
         endTime: body.endTime,
         cylinders6: body.cylinders6,

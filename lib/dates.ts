@@ -7,6 +7,10 @@ export function todayJakarta(now = new Date()) {
   }).format(now);
 }
 
+export function isOpenOperatorDate(value: string, today = todayJakarta()) {
+  return isWorkDate(value) && value <= today;
+}
+
 export function isWorkDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
