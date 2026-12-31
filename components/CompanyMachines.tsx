@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, ClientError } from "@/lib/client";
 import { todayJakarta } from "@/lib/dates";
+import { shiftKey } from "@/lib/shifts";
 import { HP180_KITS, kitAt, serviceMark, serviceStatus } from "@/lib/hp180";
 import { nextSort, sortRows, type SortDir } from "@/lib/sort-rows";
 import { ReportExports } from "./ReportExports";
@@ -13,6 +14,8 @@ import { ErrorLine, Field, StatusMark } from "./ui";
 type Report = {
   id: string;
   workDate: string;
+  shift: number;
+  phase: "start" | "end";
   compressorHours: number;
   fillerHours: number;
   compressorPhotoUrl: string;
@@ -141,6 +144,8 @@ export function CompanyMachines() {
           <thead>
             <tr>
               <SortableTh label={t("fill.date")} active={sortKey === "workDate"} dir={sortDir} onSort={() => onSort("workDate")} />
+              <th>{t("common.shift")}</th>
+              <th>{t("machineRun.phase")}</th>
               <SortableTh label={t("company.col.operator")} active={sortKey === "operatorName"} dir={sortDir} onSort={() => onSort("operatorName")} />
               <SortableTh label={t("machineRun.compressorHours")} active={sortKey === "compressorHours"} dir={sortDir} align="right" onSort={() => onSort("compressorHours")} />
               <SortableTh label={t("machineRun.fillerHours")} active={sortKey === "fillerHours"} dir={sortDir} align="right" onSort={() => onSort("fillerHours")} />
@@ -154,7 +159,7 @@ export function CompanyMachines() {
           <tbody>
             {sorted.length === 0 ? (
               <tr>
-                <td colSpan={9}>{t("empty.table")}</td>
+                <td colSpan={11}>{t("empty.table")}</td>
               </tr>
             ) : (
               sorted.map((row) => (
@@ -172,6 +177,8 @@ export function CompanyMachines() {
                   }}
                 >
                   <td className="mono">{row.workDate}</td>
+                  <td>{t(shiftKey(row.shift))}</td>
+                  <td>{row.phase === "end" ? t("machineRun.end") : t("machineRun.start")}</td>
                   <td>{row.operatorName}</td>
                   <td className="num mono">{row.compressorHours}</td>
                   <td className="num mono">{row.fillerHours}</td>
@@ -201,7 +208,7 @@ export function CompanyMachines() {
             </button>
           </div>
           <p className="muted">
-            <span className="mono">{opened.workDate}</span> · {opened.operatorName}
+            <span className="mono">{opened.workDate}</span> · {t(shiftKey(opened.shift))} · {opened.phase === "end" ? t("machineRun.end") : t("machineRun.start")} · {opened.operatorName}
           </p>
           <div className="machine-photos">
             {(

@@ -5,7 +5,9 @@ import { api, ClientError } from "@/lib/client";
 import { formatClock, formatDate, formatTime } from "@/lib/dates";
 import { CHECK_LABEL, GAS_LABEL, STATUS_LABEL, STEP_LABEL } from "@/lib/labels";
 import { CHECK_KEYS, GAS_TYPES, MACHINE_STATUS, type CheckKey, type GasType, type MachineStatus } from "@/lib/types";
+import { isShift, shiftKey } from "@/lib/shifts";
 import { stepDone, stepsForShift, type StepId } from "@/lib/workflow";
+import { MachineDutyNotice, type MachineDuty } from "./MachineDutyNotice";
 import { PhotoField, Proof, type PhotoValue } from "./PhotoField";
 import { useI18n } from "./Providers";
 import { useSession } from "./Shell";
@@ -28,7 +30,6 @@ export function OperatorDesk() {
   const [picked, setPicked] = useState<StepId | null>(null);
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [armOut, setArmOut] = useState(false);
   const [checks, setChecks] = useState(emptyChecks);
   const [machineStatus, setMachineStatus] = useState<MachineStatus>("pass");
   const [machineNotes, setMachineNotes] = useState("");
@@ -40,6 +41,7 @@ export function OperatorDesk() {
   const [batchPhoto, setBatchPhoto] = useState<PhotoValue>(null);
   const [summaryNotes, setSummaryNotes] = useState("");
   const [summaryPhoto, setSummaryPhoto] = useState<PhotoValue>(null);
+  const [duty, setDuty] = useState<MachineDuty | null>(null);
 
   useEffect(() => {
     document.title = `${t("nav.workspace")} · SWM`;
@@ -47,10 +49,15 @@ export function OperatorDesk() {
 
   useEffect(() => {
     setPicked(null);
-    setArmOut(false);
   }, [data?.date]);
 
-  const shift = user.shiftAssignment === 2 ? 2 : 1;
+  useEffect(() => {
+    void api<{ duty: MachineDuty | null }>("/api/machine-reports")
+      .then((result) => setDuty(result.duty))
+      .catch(() => setDuty(null));
+  }, [data?.date]);
+
+  const shift = isShift(user.shiftAssignment) ? user.shiftAssignment : 1;
   const attendance = data?.attendance[0] ?? null;
   const preStart = data?.machineChecks.find((row) => row.phase === "pre_start") ?? null;
   const shutdown = data?.machineChecks.find((row) => row.phase === "shutdown") ?? null;
@@ -58,7 +65,7 @@ export function OperatorDesk() {
   const batches = data?.batches ?? [];
   const order = stepsForShift(shift);
   const gate = { attendance, preStart, shutdown, batches, summary };
-  const current = order.find((id) => !stepDone(id, gate)) ?? "clockOut";
+  const current = order.find((id) => !stepDone(id, gate)) ?? order[order.length - 1];
   const step = picked ?? current;
   const stepIndex = order.indexOf(step);
   const nextBatch = (batches.reduce((max, row) => Math.max(max, row.batchNumber), 0) || 0) + 1;
@@ -81,16 +88,15 @@ export function OperatorDesk() {
     );
   }
 
-  if (data.needsShift || (user.shiftAssignment !== 1 && user.shiftAssignment !== 2)) {
+  if (data.needsShift || !isShift(user.shiftAssignment)) {
     return <p className="banner">{t("operator.noShift")}</p>;
   }
 
-  const clockedIn = Boolean(attendance);
-  const clockedOut = Boolean(attendance?.clockOutAt);
-  const canLog = data.permissions.log && clockedIn && !clockedOut;
+  const canLog = data.permissions.log;
 
   function readyForFill() {
     if (!canLog) return false;
+    if (!duty?.startDone) return false;
     if (shift === 1 && !preStart) return false;
     return true;
   }
@@ -106,17 +112,6 @@ export function OperatorDesk() {
     } finally {
       setPending(false);
     }
-  }
-
-  function clock(action: "in" | "out") {
-    return run(async () => {
-      await api("/api/attendance", {
-        method: "POST",
-        body: JSON.stringify({ action, workDate: data!.date }),
-      });
-      setArmOut(false);
-      setPicked(null);
-    });
   }
 
   function saveMachine(phase: "pre_start" | "shutdown") {
@@ -219,12 +214,7 @@ export function OperatorDesk() {
     });
   }
 
-  const openEarlier = order.filter((id) => id !== "clockOut" && !stepDone(id, gate)).map((id) => t(STEP_LABEL[id]));
-
-  const blocked =
-    step !== "clockIn" &&
-    step !== "clockOut" &&
-    order.slice(0, stepIndex).some((id) => id !== "batches" && !stepDone(id, gate));
+  const blocked = order.slice(0, stepIndex).some((id) => id !== "batches" && !stepDone(id, gate));
 
   return (
     <div className="stack" style={{ opacity: loading ? 0.72 : 1 }}>
@@ -233,7 +223,7 @@ export function OperatorDesk() {
           <p className="kicker">
             <span className="mono">{formatDate(data.date, lang)}</span>
             {" · "}
-            {shift === 1 ? t("shift.1") : t("shift.2")}
+            {t(shiftKey(shift))}
             {user.station ? ` · ${user.station}` : ""}
           </p>
           <h1 style={{ fontSize: 32, letterSpacing: "-0.02em", fontWeight: 500, marginTop: 6 }}>
@@ -256,15 +246,12 @@ export function OperatorDesk() {
               onChange={(event) => event.target.value && setDate(event.target.value)}
             />
           </label>
-          <StatusMark tone={clockedOut ? "neutral" : clockedIn ? "ok" : "warn"}>
-            {clockedOut ? t("status.clockedOut") : clockedIn ? t("status.clockedIn") : t("status.notClocked")}
-            {attendance ? ` · ${formatClock(clockedOut ? attendance.clockOutAt : attendance.clockInAt, lang)}` : ""}
-          </StatusMark>
+          <StatusMark tone="ok">{t(shiftKey(shift))}</StatusMark>
         </div>
       </div>
 
       {data.date !== data.today ? <p className="banner">{t("date.closed")}</p> : null}
-      {shift === 2 ? (
+      {shift !== 1 ? (
         <p className="banner">
           {data.preStartContext
             ? t("operator.contextPreStart", {
@@ -274,6 +261,8 @@ export function OperatorDesk() {
             : t("operator.contextMissing")}
         </p>
       ) : null}
+
+      <MachineDutyNotice duty={duty} finishing={step === "summary" || step === "shutdown" || Boolean(summary)} />
 
       <div className="desk-grid">
         <ol className="rail" aria-label={t("nav.workspace")}>
@@ -288,7 +277,6 @@ export function OperatorDesk() {
                   onClick={() => {
                     setPicked(id);
                     setFormError(null);
-                    setArmOut(false);
                   }}
                 >
                   <span className="rail-index">{String(index + 1).padStart(2, "0")}</span>
@@ -306,28 +294,11 @@ export function OperatorDesk() {
 
         <section className="panel stack">
           <ErrorLine code={formError || error} />
-          {step === "clockIn" ? (
-            clockedIn ? (
-              <Recorded
-                title={t("operator.recorded")}
-                when={formatTime(attendance?.clockInAt, lang)}
-                who={user.name}
-              />
-            ) : (
-              <div className="stack">
-                <p>{t("operator.clockInHelp")}</p>
-                <button type="button" className="btn btn-primary btn-large" disabled={!data.permissions.log || pending} onClick={() => void clock("in")}>
-                  {pending ? t("action.saving") : t("action.clockIn")}
-                </button>
-              </div>
-            )
-          ) : null}
-
           {step === "preStart" || step === "shutdown" ? (
             (step === "preStart" ? preStart : shutdown) ? (
               <MachineRecord row={step === "preStart" ? preStart! : shutdown!} />
             ) : blocked || !canLog ? (
-              <p>{clockedOut ? t("operator.closedShift") : t("operator.locked")}</p>
+              <p>{t("operator.locked")}</p>
             ) : (
               <div className="stack">
                 <Field label={t("operator.machineStatus")}>
@@ -371,7 +342,7 @@ export function OperatorDesk() {
           {step === "batches" ? (
             <div className="stack">
               {blocked || !readyForFill() || summary ? (
-                <p>{summary ? t("error.SUMMARY_LOCKED") : clockedOut ? t("operator.closedShift") : t("operator.locked")}</p>
+                <p>{summary ? t("error.SUMMARY_LOCKED") : !duty?.startDone ? t("machineRun.needStart") : t("operator.locked")}</p>
               ) : (
                 <div className="stack">
                   <p className="muted">{t("operator.addMore")}</p>
@@ -459,8 +430,8 @@ export function OperatorDesk() {
                 {summary.notes ? <p>{summary.notes}</p> : null}
                 <Proof url={summary.photoUrl} />
               </div>
-            ) : blocked || !readyForFill() ? (
-              <p>{clockedOut ? t("operator.closedShift") : t("operator.locked")}</p>
+            ) : blocked || !readyForFill() || !duty?.endDone ? (
+              <p>{!duty?.endDone ? t("machineRun.needEnd") : t("operator.locked")}</p>
             ) : (
               <div className="stack">
                 <p>{t("operator.summaryTotals", { batches: batches.length, cylinders: batches.length * 3 })}</p>
@@ -476,32 +447,6 @@ export function OperatorDesk() {
             )
           ) : null}
 
-          {step === "clockOut" ? (
-            clockedOut ? (
-              <Recorded title={t("status.clockedOut")} when={formatTime(attendance?.clockOutAt, lang)} who={user.name} />
-            ) : !clockedIn || !data.permissions.log ? (
-              <p>{t("operator.locked")}</p>
-            ) : (
-              <div className="stack">
-                <p>{t("operator.clockOutHelp")}</p>
-                {openEarlier.length ? <p>{t("operator.clockOutOpen", { steps: openEarlier.join(", ") })}</p> : null}
-                <button
-                  type="button"
-                  className="btn btn-primary btn-large"
-                  disabled={pending}
-                  onClick={() => {
-                    if (!armOut) {
-                      setArmOut(true);
-                      return;
-                    }
-                    void clock("out");
-                  }}
-                >
-                  {pending ? t("action.saving") : armOut ? t("action.confirmClockOut") : t("action.clockOut")}
-                </button>
-              </div>
-            )
-          ) : null}
         </section>
       </div>
     </div>

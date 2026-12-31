@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, ClientError } from "@/lib/client";
 import { todayJakarta } from "@/lib/dates";
+import { shiftKey } from "@/lib/shifts";
 import { nextSort, sortRows, type SortDir } from "@/lib/sort-rows";
 import { ReportExports } from "./ReportExports";
 import { SortableTh } from "./SortableTh";
@@ -147,7 +148,7 @@ export function CompanyOperations() {
                   <td className="num">{row.cylinders6}</td>
                   <td className="num">{row.cylinders1}</td>
                   <td className="num">{row.cylinderCount}</td>
-                  <td>{t(row.shift === 1 ? "shift.1" : "shift.2")}</td>
+                  <td>{t(shiftKey(row.shift))}</td>
                   <td>{row.notes}</td>
                   <td>{row.operatorName}</td>
                 </tr>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatBar, formatClock, formatDate, formatTime } from "@/lib/dates";
 import { COMPANY_STEP_LABEL, GAS_LABEL, PHASE_LABEL, STATUS_LABEL } from "@/lib/labels";
+import { isShift, shiftKey } from "@/lib/shifts";
 import type { BatchDto, MachineCheckDto, SummaryDto } from "@/lib/types";
 import { companySequence } from "@/lib/workflow";
 import { useI18n } from "./Providers";
@@ -10,7 +11,7 @@ import { ErrorLine, StatusMark } from "./ui";
 import { useDay } from "./useDay";
 
 type Tab = "batches" | "summaries" | "attendance" | "machine";
-type ShiftFilter = "all" | 1 | 2;
+type ShiftFilter = "all" | 1 | 2 | 3;
 
 export function CompanyDesk() {
   const { lang, t } = useI18n();
@@ -136,10 +137,11 @@ export function CompanyDesk() {
         </label>
         <label className="field-block" style={{ width: 160 }}>
           <span className="field-label">{t("common.shift")}</span>
-          <select className="field" value={String(shift)} onChange={(event) => setShift(event.target.value === "all" ? "all" : (Number(event.target.value) as 1 | 2))}>
+          <select className="field" value={String(shift)} onChange={(event) => setShift(event.target.value === "all" ? "all" : isShift(Number(event.target.value)) ? (Number(event.target.value) as 1 | 2 | 3) : "all")}>
             <option value="all">{t("shift.all")}</option>
             <option value="1">{t("shift.1")}</option>
             <option value="2">{t("shift.2")}</option>
+            <option value="3">{t("shift.3")}</option>
           </select>
         </label>
         <label className="field-block" style={{ minWidth: 220, flex: 1 }}>
@@ -202,7 +204,7 @@ export function CompanyDesk() {
                       {row.operatorName}
                       {row.station ? <span className="muted" style={{ display: "block" }}>{row.station}</span> : null}
                     </td>
-                    <td>{row.shift === 1 ? t("shift.1") : t("shift.2")}</td>
+                    <td>{t(shiftKey(row.shift))}</td>
                     <td className="mono">{formatClock(row.clockInAt, lang)}</td>
                     <td className="mono">{formatClock(row.clockOutAt, lang)}</td>
                     <td>
@@ -258,7 +260,7 @@ function BatchTable({ rows, empty, noMatch }: { rows: BatchDto[]; empty: string;
             rows.map((row) => (
               <tr key={row.id}>
                 <td className="mono">{String(row.batchNumber).padStart(2, "0")}</td>
-                <td>{row.shift === 1 ? t("shift.1") : t("shift.2")}</td>
+                <td>{t(shiftKey(row.shift))}</td>
                 <td>{t(GAS_LABEL[row.gasType])}</td>
                 <td className="mono">{row.serials.join(" · ")}</td>
                 <td className="num mono">{formatBar(row.pressureBar)}</td>
@@ -301,7 +303,7 @@ function SummaryTable({ rows }: { rows: SummaryDto[] }) {
           ) : (
             rows.map((row) => (
               <tr key={row.id}>
-                <td>{row.shift === 1 ? t("shift.1") : t("shift.2")}</td>
+                <td>{t(shiftKey(row.shift))}</td>
                 <td className="num">{row.totalBatches}</td>
                 <td className="num">{row.totalCylinders}</td>
                 <td>{row.operatorName}</td>
@@ -344,7 +346,7 @@ function MachineTable({ rows }: { rows: MachineCheckDto[] }) {
             rows.map((row) => (
               <tr key={row.id}>
                 <td>{t(PHASE_LABEL[row.phase])}</td>
-                <td>{row.shift === 1 ? t("shift.1") : t("shift.2")}</td>
+                <td>{t(shiftKey(row.shift))}</td>
                 <td>
                   <StatusMark tone={row.status === "pass" ? "ok" : row.status === "attention" ? "warn" : "danger"}>{t(STATUS_LABEL[row.status])}</StatusMark>
                 </td>

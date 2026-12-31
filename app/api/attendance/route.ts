@@ -16,7 +16,10 @@ export async function POST(request: Request) {
   try {
     const user = await requireUser(["operator"]);
     const body = schema.parse(await request.json());
-    const { shift, attendance } = await openOperatorShift(user, body.workDate);
+    const { shift } = await openOperatorShift(user, body.workDate);
+    const attendance = await prisma.attendance.findFirst({
+      where: { userId: user.id, workDate: body.workDate },
+    });
     const note = body.note?.trim() ? body.note.trim() : null;
 
     if (body.action === "in") {

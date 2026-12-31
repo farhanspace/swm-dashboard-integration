@@ -132,6 +132,8 @@ model FillReport {
 model MachineReport {
   id                  String   @id @default(cuid())
   workDate            String
+  shift               Int      @default(1)
+  phase               String   @default("start")
   compressorHours     Float
   fillerHours         Float
   compressorPhotoUrl  String
@@ -147,6 +149,7 @@ model MachineReport {
   operator            User     @relation(fields: [operatorId], references: [id])
   createdAt           DateTime @default(now())
 
+  @@unique([operatorId, workDate, shift, phase])
   @@index([workDate])
 }
 

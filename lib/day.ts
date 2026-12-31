@@ -133,9 +133,9 @@ export async function loadDay(user: User, requested?: string | null): Promise<Da
     batches = batches.filter((row) => row.shift === shift);
     summaries = summaries.filter((row) => row.shift === shift);
     machineChecks = machineChecks.filter((row) =>
-      shift === 1 ? row.phase === "pre_start" : row.phase === "shutdown",
+      shift === 1 ? row.phase === "pre_start" : shift === 3 ? row.phase === "shutdown" : false,
     );
-    preStartContext = shift === 2 ? preStart : null;
+    preStartContext = shift === 1 ? null : preStart;
   }
 
   const ids = [...batches.map((row) => row.id), ...summaries.map((row) => row.id)];
@@ -161,10 +161,10 @@ export async function loadDay(user: User, requested?: string | null): Promise<Da
     today,
     date,
     permissions: {
-      log: role === "operator" && (user.shiftAssignment === 1 || user.shiftAssignment === 2) && date === today,
+      log: role === "operator" && (user.shiftAssignment === 1 || user.shiftAssignment === 2 || user.shiftAssignment === 3) && date === today,
       verify: role === "hospital_management",
     },
-    needsShift: role === "operator" && user.shiftAssignment !== 1 && user.shiftAssignment !== 2,
+    needsShift: role === "operator" && user.shiftAssignment !== 1 && user.shiftAssignment !== 2 && user.shiftAssignment !== 3,
     attendance,
     machineChecks,
     batches,

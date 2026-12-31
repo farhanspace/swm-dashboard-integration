@@ -168,9 +168,10 @@ export function CompanyUsersDesk() {
             </Field>
             {draft.role === "operator" ? (
               <Field label={t("common.shift")}>
-                <select className="field" value={String(draft.shiftAssignment ?? 1)} onChange={(event) => setDraft({ ...draft, shiftAssignment: Number(event.target.value) as 1 | 2 })}>
+                <select className="field" value={String(draft.shiftAssignment ?? 1)} onChange={(event) => setDraft({ ...draft, shiftAssignment: Number(event.target.value) as 1 | 2 | 3 })}>
                   <option value="1">{t("shift.1")}</option>
                   <option value="2">{t("shift.2")}</option>
+                  <option value="3">{t("shift.3")}</option>
                 </select>
               </Field>
             ) : null}

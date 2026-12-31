@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
 import { formatDate, todayJakarta } from "@/lib/dates";
+import { shiftKey } from "@/lib/shifts";
+import { MachineDutyNotice, type MachineDuty } from "./MachineDutyNotice";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field } from "./ui";
 
@@ -32,6 +34,7 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
   const [count1, setCount1] = useState("");
   const [shift, setShift] = useState("");
   const [notes, setNotes] = useState("");
+  const [duty, setDuty] = useState<MachineDuty | null>(null);
   const today = todayJakarta();
 
   async function load() {
@@ -42,7 +45,15 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
   useEffect(() => {
     if (!embedded) document.title = `${t("fill.title")} · SWM`;
     void load().catch((err: unknown) => setError(err instanceof ClientError ? err.code : "SERVER"));
-  }, [embedded, t]);
+    if (canFile) {
+      void api<{ duty: MachineDuty | null }>("/api/machine-reports")
+        .then((result) => {
+          setDuty(result.duty);
+          if (result.duty) setShift(String(result.duty.shift));
+        })
+        .catch((err: unknown) => setError(err instanceof ClientError ? err.code : "SERVER"));
+    }
+  }, [canFile, embedded, t]);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -71,9 +82,11 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
       setEndTime("");
       setCount6("");
       setCount1("");
-      setShift("");
       setNotes("");
       await load();
+      const next = await api<{ duty: MachineDuty | null }>("/api/machine-reports");
+      setDuty(next.duty);
+      if (next.duty) setShift(String(next.duty.shift));
       window.dispatchEvent(new Event("swm-warnings"));
     } catch (err) {
       setError(err instanceof ClientError ? err.code : "SERVER");
@@ -93,7 +106,8 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
         <p className="muted">{t("fill.intro")}</p>
       </div>
       <ErrorLine code={error} />
-      {canFile ? (
+      {canFile ? <MachineDutyNotice duty={duty} /> : null}
+      {canFile && duty?.startDone ? (
         <form className="stack" onSubmit={(event) => void save(event)}>
           <Field label={t("fill.date")}>
             <input className="field" value={formatDate(today, lang)} readOnly />
@@ -128,8 +142,7 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
             <Field label={t("common.shift")}>
               <select className="field" required value={shift} onChange={(event) => setShift(event.target.value)}>
                 <option value="">{t("fill.choose")}</option>
-                <option value="1">{t("shift.1")}</option>
-                <option value="2">{t("shift.2")}</option>
+                {duty ? <option value={String(duty.shift)}>{t(shiftKey(duty.shift))}</option> : null}
               </select>
             </Field>
           </div>
@@ -170,7 +183,7 @@ export function FillDesk({ canFile, embedded = false }: { canFile: boolean; embe
                   <td className="num">{row.cylinders6}</td>
                   <td className="num">{row.cylinders1}</td>
                   <td className="num">{row.cylinderCount}</td>
-                  <td>{t(row.shift === 1 ? "shift.1" : "shift.2")}</td>
+                  <td>{t(shiftKey(row.shift))}</td>
                   <td>{row.notes}</td>
                   <td>{row.operatorName}</td>
                 </tr>

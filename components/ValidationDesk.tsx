@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
 import { formatTime, todayJakarta } from "@/lib/dates";
+import { shiftKey } from "@/lib/shifts";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field, StatusMark } from "./ui";
 
@@ -184,7 +185,7 @@ export function ValidationDesk() {
               data.reports.map((row) => (
                 <tr key={row.id}>
                   <td className="mono">{row.workDate}</td>
-                  <td>{row.shift === 1 ? t("shift.1") : t("shift.2")}</td>
+                  <td>{t(shiftKey(row.shift))}</td>
                   <td className="mono">{row.startTime}</td>
                   <td className="mono">{row.endTime}</td>
                   <td className="num mono">{row.cylinders}</td>

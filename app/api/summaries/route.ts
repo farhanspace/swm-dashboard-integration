@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
-import { assertPhoto, openOperatorShift, requireClockedIn } from "@/lib/ops";
+import { assertPhoto, openOperatorShift, requireMachinePhase } from "@/lib/ops";
 
 const schema = z.object({
   workDate: z.string(),
@@ -18,8 +18,9 @@ export async function POST(request: Request) {
   try {
     const user = await requireUser(["operator"]);
     const body = schema.parse(await request.json());
-    const { shift, attendance } = await openOperatorShift(user, body.workDate);
-    requireClockedIn(attendance);
+    const { shift } = await openOperatorShift(user, body.workDate);
+    await requireMachinePhase(user.id, body.workDate, shift, "start");
+    await requireMachinePhase(user.id, body.workDate, shift, "end");
 
     if (shift === 1) {
       const pre = await prisma.machineCheck.findUnique({

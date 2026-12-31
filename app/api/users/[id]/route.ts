@@ -20,13 +20,13 @@ const schema = z
       .optional(),
     password: z.string().max(72).optional().or(z.literal("")),
     role: z.enum(["operator", "hospital_management", "company", "admin"]),
-    shiftAssignment: z.number().int().min(1).max(2).nullable(),
+    shiftAssignment: z.number().int().min(1).max(3).nullable(),
     station: z.string().trim().max(80).nullable(),
     hospitalName: z.string().trim().max(120).nullable(),
     active: z.boolean(),
   })
   .superRefine((value, ctx) => {
-    if (value.role === "operator" && value.shiftAssignment !== 1 && value.shiftAssignment !== 2) {
+    if (value.role === "operator" && value.shiftAssignment !== 1 && value.shiftAssignment !== 2 && value.shiftAssignment !== 3) {
       ctx.addIssue({ code: "custom", path: ["shiftAssignment"], message: "SHIFT_REQUIRED" });
     }
     if (value.role === "hospital_management" && (!value.hospitalName || value.hospitalName.length < 2)) {

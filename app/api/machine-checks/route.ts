@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
 import { CHECK_KEYS } from "@/lib/types";
-import { assertPhoto, checksPass, openOperatorShift, requireClockedIn } from "@/lib/ops";
+import { assertPhoto, checksPass, openOperatorShift } from "@/lib/ops";
 
 const checklistShape = z.object({
   pressure_gauge: z.boolean(),
@@ -31,11 +31,10 @@ export async function POST(request: Request) {
   try {
     const user = await requireUser(["operator"]);
     const body = schema.parse(await request.json());
-    const { shift, attendance } = await openOperatorShift(user, body.workDate);
-    requireClockedIn(attendance);
+    const { shift } = await openOperatorShift(user, body.workDate);
 
     if (body.phase === "pre_start" && shift !== 1) throw new ApiError(400, "WRONG_SHIFT");
-    if (body.phase === "shutdown" && shift !== 2) throw new ApiError(400, "WRONG_SHIFT");
+    if (body.phase === "shutdown" && shift !== 3) throw new ApiError(400, "WRONG_SHIFT");
 
     const notes = body.notes?.trim() ? body.notes.trim() : null;
     if (body.status === "pass" && !checksPass(body.checklist)) throw new ApiError(400, "CHECKS_REQUIRED");
@@ -43,7 +42,7 @@ export async function POST(request: Request) {
 
     if (body.phase === "shutdown") {
       const summary = await prisma.shiftSummary.findUnique({
-        where: { workDate_shift: { workDate: body.workDate, shift: 2 } },
+        where: { workDate_shift: { workDate: body.workDate, shift: 3 } },
       });
       if (!summary) throw new ApiError(400, "SHUTDOWN_NEEDS_SUMMARY");
     }

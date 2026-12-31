@@ -3,6 +3,7 @@ import { ApiError } from "./errors";
 import { prisma } from "./prisma";
 import { todayJakarta, isWorkDate } from "./dates";
 import { canReadFile } from "./file-access";
+import { isShift } from "./shifts";
 import { existsUpload } from "./uploads";
 import type { CheckKey, DayPayload, GasType, MachinePhase, MachineStatus, Role } from "./types";
 import { CHECK_KEYS } from "./types";
@@ -15,24 +16,18 @@ export async function assertPhoto(url: string, user: { id: string; role: string 
 
 export async function openOperatorShift(user: User, workDate: string) {
   if (user.role !== "operator") throw new ApiError(403, "FORBIDDEN");
-  if (user.shiftAssignment !== 1 && user.shiftAssignment !== 2) throw new ApiError(400, "WRONG_SHIFT");
+  if (!isShift(user.shiftAssignment)) throw new ApiError(400, "WRONG_SHIFT");
   if (!isWorkDate(workDate)) throw new ApiError(400, "VALIDATION");
   if (workDate !== todayJakarta()) throw new ApiError(400, "DATE_CLOSED");
-  const attendance = await prisma.attendance.findUnique({
-    where: {
-      userId_workDate_shift: {
-        userId: user.id,
-        workDate,
-        shift: user.shiftAssignment,
-      },
-    },
-  });
-  return { shift: user.shiftAssignment, attendance };
+  return { shift: user.shiftAssignment };
 }
 
-export function requireClockedIn(attendance: { clockOutAt: Date | null } | null) {
-  if (!attendance) throw new ApiError(400, "CLOCK_REQUIRED");
-  if (attendance.clockOutAt) throw new ApiError(400, "SHIFT_CLOSED");
+export async function requireMachinePhase(operatorId: string, workDate: string, shift: number, phase: "start" | "end") {
+  const row = await prisma.machineReport.findUnique({
+    where: { operatorId_workDate_shift_phase: { operatorId, workDate, shift, phase } },
+  });
+  if (!row) throw new ApiError(400, phase === "start" ? "MACHINE_START_REQUIRED" : "MACHINE_END_REQUIRED");
+  return row;
 }
 
 export function parseChecklist(raw: string): Record<CheckKey, boolean> {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
 import { passwordIssue } from "@/lib/password-policy";
 import { ROLE_LABEL } from "@/lib/labels";
+import { shiftKey } from "@/lib/shifts";
 import { ROLES, type PublicUser, type Role } from "@/lib/types";
 import { useI18n } from "./Providers";
 import { useSession } from "./Shell";
@@ -81,7 +82,7 @@ export function AdminDesk() {
 
   async function save() {
     if (!draft) return;
-    if (draft.role === "operator" && draft.shiftAssignment !== 1 && draft.shiftAssignment !== 2) {
+    if (draft.role === "operator" && draft.shiftAssignment !== 1 && draft.shiftAssignment !== 2 && draft.shiftAssignment !== 3) {
       setError("SHIFT_REQUIRED");
       return;
     }
@@ -216,6 +217,7 @@ export function AdminDesk() {
                 >
                   <option value="1">{t("shift.1")}</option>
                   <option value="2">{t("shift.2")}</option>
+                  <option value="3">{t("shift.3")}</option>
                 </select>
               </Field>
             ) : null}
@@ -282,7 +284,7 @@ export function AdminDesk() {
                   </td>
                   <td className="mono">{user.email}</td>
                   <td>{t(ROLE_LABEL[user.role])}</td>
-                  <td>{user.shiftAssignment === 1 ? t("shift.1") : user.shiftAssignment === 2 ? t("shift.2") : t("shift.none")}</td>
+                  <td>{user.shiftAssignment === 1 || user.shiftAssignment === 2 || user.shiftAssignment === 3 ? t(shiftKey(user.shiftAssignment)) : t("shift.none")}</td>
                   <td>{user.hospitalName || user.station || "—"}</td>
                   <td>
                     <StatusMark tone={user.active ? "ok" : "neutral"}>{user.active ? t("status.active") : t("status.inactive")}</StatusMark>

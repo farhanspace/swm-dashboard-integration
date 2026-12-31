@@ -39,23 +39,19 @@ export const PHASE_LABEL: Record<MachinePhase, MessageKey> = {
 };
 
 export const STEP_LABEL: Record<StepId, MessageKey> = {
-  clockIn: "operator.step.clockIn",
   preStart: "operator.step.preStart",
   batches: "operator.step.batches",
   summary: "operator.step.summary",
   shutdown: "operator.step.shutdown",
-  clockOut: "operator.step.clockOut",
 };
 
 export const COMPANY_STEP_LABEL: Record<CompanyStepId, MessageKey> = {
-  s1In: "company.step.s1In",
   preStart: "company.step.preStart",
   s1Batches: "company.step.s1Batches",
   s1Summary: "company.step.s1Summary",
-  s1Out: "company.step.s1Out",
-  s2In: "company.step.s2In",
   s2Batches: "company.step.s2Batches",
   s2Summary: "company.step.s2Summary",
+  s3Batches: "company.step.s3Batches",
+  s3Summary: "company.step.s3Summary",
   shutdown: "company.step.shutdown",
-  s2Out: "company.step.s2Out",
 };

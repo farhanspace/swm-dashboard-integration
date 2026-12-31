@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { api, ClientError } from "@/lib/client";
 import { formatDate, todayJakarta } from "@/lib/dates";
+import { shiftKey } from "@/lib/shifts";
+import { MachineDutyNotice, type MachineDuty } from "./MachineDutyNotice";
 import { PhotoField, Proof, type PhotoValue } from "./PhotoField";
 import { useI18n } from "./Providers";
 import { ErrorLine, Field } from "./ui";
@@ -10,6 +12,8 @@ import { ErrorLine, Field } from "./ui";
 type Report = {
   id: string;
   workDate: string;
+  shift: number;
+  phase: "start" | "end";
   compressorHours: number;
   fillerHours: number;
   compressorPhotoUrl: string;
@@ -32,11 +36,16 @@ export function MachineRunDesk({ canFile, embedded = false }: { canFile: boolean
   const [fillerPhoto, setFillerPhoto] = useState<PhotoValue>(null);
   const [meterPhoto, setMeterPhoto] = useState<PhotoValue>(null);
   const [notes, setNotes] = useState("");
+  const [phase, setPhase] = useState<"start" | "end">("start");
+  const [duty, setDuty] = useState<MachineDuty | null>(null);
   const today = todayJakarta();
 
   async function load() {
-    const result = await api<{ reports: Report[] }>("/api/machine-reports");
+    const result = await api<{ reports: Report[]; duty: MachineDuty | null }>("/api/machine-reports");
     setReports(result.reports);
+    setDuty(result.duty);
+    if (result.duty?.startDone && !result.duty.endDone) setPhase("end");
+    else if (!result.duty?.startDone) setPhase("start");
   }
 
   useEffect(() => {
@@ -77,6 +86,7 @@ export function MachineRunDesk({ canFile, embedded = false }: { canFile: boolean
           fillerPhotoUrl: fillerPhoto.url,
           meterPhotoUrl: meterPhoto.url,
           notes: notes.trim(),
+          phase,
         }),
       });
       setCompressorHours("");
@@ -106,10 +116,17 @@ export function MachineRunDesk({ canFile, embedded = false }: { canFile: boolean
         <p className="muted">{t("machineRun.intro")}</p>
       </div>
       <ErrorLine code={error} />
+      {canFile ? <MachineDutyNotice duty={duty} finishing /> : null}
       {canFile ? (
         <form className="stack" onSubmit={(event) => void save(event)}>
           <Field label={t("fill.date")}>
             <input className="field" value={formatDate(today, lang)} readOnly />
+          </Field>
+          <Field label={t("machineRun.phase")}>
+            <select className="field" value={phase} onChange={(event) => setPhase(event.target.value === "end" ? "end" : "start")}>
+              <option value="start">{t("machineRun.start")}</option>
+              <option value="end">{t("machineRun.end")}</option>
+            </select>
           </Field>
           <div className="form-grid">
             <Field label={t("machineRun.compressorHours")}>
@@ -139,7 +156,9 @@ export function MachineRunDesk({ canFile, embedded = false }: { canFile: boolean
           <article key={row.id} className="stack" style={{ borderTop: "1px solid var(--line)", paddingTop: 12 }}>
             <div className="spread">
               <strong className="mono">{row.workDate}</strong>
-              <span className="muted">{row.operatorName}</span>
+              <span className="muted">
+                {t(shiftKey(row.shift))} · {row.phase === "end" ? t("machineRun.end") : t("machineRun.start")} · {row.operatorName}
+              </span>
             </div>
             <p>
               {t("machineRun.compressorHours")}: <span className="mono">{row.compressorHours}</span>

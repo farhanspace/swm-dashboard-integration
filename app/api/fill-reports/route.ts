@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
 import { todayJakarta } from "@/lib/dates";
+import { requireMachinePhase } from "@/lib/ops";
+import { isShift } from "@/lib/shifts";
 
 const count = z.number().int().min(0).max(5);
 const schema = z.object({
@@ -12,7 +14,7 @@ const schema = z.object({
   endTime: z.string().regex(/^\d{2}:\d{2}$/),
   cylinders6: count,
   cylinders1: count,
-  shift: z.union([z.literal(1), z.literal(2)]),
+  shift: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   notes: z.string().trim().min(1).max(500),
 });
 
@@ -76,6 +78,9 @@ export async function POST(request: Request) {
     const body = schema.parse(await request.json());
     if (body.endTime <= body.startTime) throw new ApiError(400, "END_BEFORE_START");
     if (body.cylinders6 + body.cylinders1 < 1) throw new ApiError(400, "CYLINDERS_REQUIRED");
+    if (!isShift(user.shiftAssignment)) throw new ApiError(400, "WRONG_SHIFT");
+    if (body.shift !== user.shiftAssignment) throw new ApiError(400, "WRONG_SHIFT");
+    await requireMachinePhase(user.id, todayJakarta(), user.shiftAssignment, "start");
     const row = await prisma.fillReport.create({
       data: {
         workDate: todayJakarta(),
