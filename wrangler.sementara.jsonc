@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "swmmedical-dashboard-gorsudkomodo",
+  "name": "swm-fill-log-sementara",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -11,7 +11,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "swmmedical-dashboard-gorsudkomodo"
+      "service": "swm-fill-log-sementara"
     }
   ],
   "d1_databases": [

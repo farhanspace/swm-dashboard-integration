@@ -106,6 +106,8 @@ CREATE TABLE "FillReport" (
 CREATE TABLE "MachineReport" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "workDate" TEXT NOT NULL,
+    "shift" INTEGER NOT NULL DEFAULT 1,
+    "phase" TEXT NOT NULL DEFAULT 'start',
     "compressorHours" REAL NOT NULL,
     "fillerHours" REAL NOT NULL,
     "compressorPhotoUrl" TEXT NOT NULL,
@@ -282,6 +284,9 @@ CREATE INDEX "FillReport_workDate_idx" ON "FillReport"("workDate");
 
 -- CreateIndex
 CREATE INDEX "MachineReport_workDate_idx" ON "MachineReport"("workDate");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "MachineReport_operatorId_workDate_shift_phase_key" ON "MachineReport"("operatorId", "workDate", "shift", "phase");
 
 -- CreateIndex
 CREATE INDEX "SupplyContract_month_idx" ON "SupplyContract"("month");

@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "swmmedical-dashboard-gorsudkomodo",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "swmmedical-dashboard-gorsudkomodo"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "swm-fill-log",
+      "database_id": "823e1157-28d6-4022-9905-0240050af5cf"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PHOTOS",
+      "bucket_name": "swm-photos"
+    }
+  ],
+  "vars": {
+    "NEXT_PUBLIC_DEMO_LOGIN": "false",
+    "R2_ACCOUNT_ID": "13f1c4494141d68a49f23febae102e28",
+    "R2_BUCKET": "swm-photos"
+  }
+}
