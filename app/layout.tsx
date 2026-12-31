@@ -24,8 +24,8 @@ const mono = localFont({
 });
 
 export const metadata = {
-  title: "SWM Fill log",
-  description: "Shift log for medical gas cylinder filling, with hospital verification.",
+  title: "Data Pengisian Tabung RSUD Komodo",
+  description: "Dashboard pencatatan pengisian tabung RSUD Komodo, Labuan Bajo. Dikelola oleh PT. Satya Wira Mandiri",
   robots: { index: false, follow: false },
 };
 

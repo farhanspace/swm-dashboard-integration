@@ -8,7 +8,7 @@ export default function BlockedPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-bg px-6 py-16">
       <section className="w-full max-w-xl rounded-md border border-line bg-raised p-8 shadow-sm sm:p-10">
-        <p className="font-mono text-xs uppercase tracking-widest text-muted">SWM Fill log</p>
+        <p className="font-mono text-xs uppercase tracking-widest text-muted">SWM Medical</p>
         <h1 className="mt-4 text-3xl font-medium tracking-tight">
           Akses situs dinonaktifkan sementara
         </h1>

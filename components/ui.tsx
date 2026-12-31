@@ -5,19 +5,9 @@ import { errorKey } from "@/lib/i18n";
 import { useI18n } from "./Providers";
 
 export function Brand() {
-  const { t } = useI18n();
   return (
     <span className="brand">
-      <span className="ledger" aria-hidden="true">
-        <span />
-        <span />
-      </span>
-      <span>
-        <span className="brand-name">
-          SWM <em>Fill log</em>
-        </span>
-        <span className="brand-line">{t("shell.line")}</span>
-      </span>
+      <img className="brand-logo" src="/swmmedical-logo.png" alt="SWM Medical" width={220} height={72} />
     </span>
   );
 }

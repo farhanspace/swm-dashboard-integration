@@ -71,7 +71,7 @@ export function Shell({ user, children }: { user: PublicUser; children: React.Re
       </a>
       <div className="app-shell">
         <aside className="side no-print">
-          <Link href="/" aria-label="SWM Fill log">
+          <Link href="/" aria-label="SWM Medical">
             <Brand />
           </Link>
           <nav aria-label={t("nav.main")}>

@@ -15,7 +15,7 @@ export function LoginForm() {
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    document.title = `${t("action.signIn")} · SWM`;
+    document.title = `${t("action.signIn")} · RSUD Komodo`;
   }, [t]);
 
   async function submit(body: { username: string; password: string }) {
@@ -42,31 +42,6 @@ export function LoginForm() {
         </div>
         <h1 className="login-title">{t("login.title")}</h1>
         <p className="lede">{t("login.lead")}</p>
-        <div>
-          <p className="kicker">{t("login.who")}</p>
-          <ul className="role-list">
-            <li>
-              <b>{t("role.operator")}</b>
-              <span>{t("login.operatorLine")}</span>
-            </li>
-            <li>
-              <b>{t("role.hospital_management")}</b>
-              <span>{t("login.hospitalLine")}</span>
-            </li>
-            <li>
-              <b>{t("role.company")}</b>
-              <span>{t("login.companyLine")}</span>
-            </li>
-            <li>
-              <b>{t("role.admin")}</b>
-              <span>{t("login.adminLine")}</span>
-            </li>
-            <li>
-              <b>{t("role.monitor")}</b>
-              <span>{t("login.monitorLine")}</span>
-            </li>
-          </ul>
-        </div>
       </section>
       <section className="login-panel">
         {error ? (

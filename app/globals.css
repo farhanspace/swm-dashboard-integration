@@ -111,14 +111,8 @@ h1, h2, h3, p { margin: 0; }
   gap: 12px;
 }
 
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-.brand > span:last-child { display: flex; flex-direction: column; gap: 2px; }
-.ledger { display: flex; flex-direction: column; gap: 3px; width: 28px; }
-.ledger span:first-child { height: 2px; background: var(--ink); display: block; }
-.ledger span:last-child { height: 2px; width: 16px; background: var(--accent); display: block; }
-.brand-name { font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; }
-.brand-name em { font-style: normal; font-weight: 400; color: var(--muted); }
-.brand-line { font-family: var(--font-mono), ui-monospace, monospace; font-size: 12px; color: var(--muted); }
+.brand { display: flex; align-items: center; text-decoration: none; }
+.brand-logo { display: block; width: min(220px, 100%); height: auto; }
 
 .nav-link {
   display: flex;
@@ -146,8 +140,19 @@ h1, h2, h3, p { margin: 0; }
   html.has-warnings .main { width: min(1120px, calc(100% - 392px)); }
 }
 
-.login-screen { min-height: 100vh; display: grid; grid-template-columns: 1.15fr 0.85fr; }
-.login-copy { padding: 48px 40px 64px; display: flex; flex-direction: column; gap: 20px; }
+.login-screen {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  background-color: #1c1915;
+  background-image: linear-gradient(90deg, rgba(18, 16, 14, 0.72), rgba(18, 16, 14, 0.42)), url("/login-plant.jpg");
+  background-size: cover;
+  background-position: center;
+}
+.login-copy { padding: 48px 40px 64px; display: flex; flex-direction: column; gap: 20px; color: #f7f4ec; }
+.login-copy .lede { color: #f7f4ec; }
+.login-copy .text-btn,
+.login-copy .text-btn.is-on { color: #f7f4ec; }
 .login-panel {
   background: var(--raised);
   border-left: 1px solid var(--line);
@@ -158,22 +163,14 @@ h1, h2, h3, p { margin: 0; }
 }
 .login-panel .btn { width: 100%; display: flex; align-items: center; }
 .login-title {
-  font-size: 52px;
-  line-height: 0.95;
+  font-size: 42px;
+  line-height: 1.05;
   letter-spacing: -0.03em;
   font-weight: 500;
   margin-top: 28px;
+  max-width: 14ch;
 }
 .lede { max-width: 46rem; color: var(--ink); }
-.role-list { list-style: none; padding: 0; margin: 12px 0 0; }
-.role-list li {
-  display: grid;
-  grid-template-columns: 180px 1fr;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-}
-.role-list b { font-weight: 500; }
 
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -587,8 +584,8 @@ table.data .sort-btn:hover { color: var(--ink); }
   .login-screen { grid-template-columns: 1fr; }
   .login-panel { border-left: 0; border-top: 1px solid var(--line); padding: 28px 20px 48px; }
   .login-copy { padding: 28px 20px; }
-  .login-title { font-size: 40px; margin-top: 12px; }
-  .role-list li, .desk-grid, .company-lead, .verify-grid, .form-grid, .facts, .balance-split, .mutasi-entry { grid-template-columns: 1fr; }
+  .login-title { font-size: 32px; margin-top: 12px; max-width: none; }
+  .desk-grid, .company-lead, .verify-grid, .form-grid, .facts, .balance-split, .mutasi-entry { grid-template-columns: 1fr; }
   .app-shell { grid-template-columns: 1fr; }
   .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .side nav { flex-direction: row; flex-wrap: wrap; }
